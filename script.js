@@ -4,6 +4,7 @@
   const WIDTH = 1280;
   const HEIGHT = 720;
   const STEP = 1 / 60;
+  const LEVEL_COUNT = 4;
   const canvas = document.getElementById("game");
   const ctx = canvas.getContext("2d", { alpha: false });
 
@@ -149,7 +150,10 @@
       ctx.fillStyle = "rgba(198, 169, 123, .65)";
       ctx.font = "10px 'DM Mono', monospace";
       ctx.textAlign = "center";
-      ctx.fillText(this.side === "left" ? "WEST DOCK" : this.side === "top" ? "UPPER WINCH" : "EAST DOCK", x, y + 58);
+      const label = this.side === "left" ? "WEST DOCK"
+        : this.side === "top" ? "UPPER WINCH"
+          : this.side === "bottom" ? "LOWER WINCH" : "EAST DOCK";
+      ctx.fillText(label, x, y + 58);
     }
   }
 
@@ -732,7 +736,7 @@
     ctx.fillText(config.title, 38, 62);
     ctx.fillStyle = "#9eacb5";
     ctx.font = "11px 'DM Mono', monospace";
-    ctx.fillText("SECTOR 0" + (gameState.level + 1), 38, 83);
+    ctx.fillText("SECTOR " + String(gameState.level + 1).padStart(2, "0"), 38, 83);
 
     const gaugeX = 440;
     const gaugeY = 37;
@@ -765,7 +769,7 @@
     roundedRect(ctx, targetX, 37, 155 * progress / maxProgress, 9, 5);
     ctx.fill();
     ctx.fillStyle = "#d7c6a2";
-    ctx.fillText(gameState.level === 0 ? "HOLD BEAM TO CHART LANE" : "CHART BOTH RECEIVERS", targetX, 66);
+    ctx.fillText(levelConfig().targets.length === 1 ? "HOLD BEAM TO CHART LANE" : "CHART ALL RECEIVERS", targetX, 66);
     ctx.fillText("TIME  " + formatTime(Math.max(0, gameState.fogTime - gameState.elapsed)), targetX, 84);
 
     drawHudButton(1053, 26, 83, 43, "RESET", "R", "reset");
@@ -907,14 +911,19 @@
   }
 
   function drawToast() {
-    if (gameState.mode !== STATE.PLAYING || gameState.level !== 1) return;
+    if (gameState.mode !== STATE.PLAYING || gameState.level === 0) return;
     ctx.fillStyle = "rgba(10, 17, 28, .72)";
     roundedRect(ctx, 464, 112, 353, 28, 4);
     ctx.fill();
     ctx.fillStyle = "#bad4cd";
     ctx.font = "10px 'DM Mono', monospace";
     ctx.textAlign = "center";
-    ctx.fillText("GALE REEFS  /  PRISMATIC SPLIT  /  TWO RECEIVERS", 640, 130);
+    const message = gameState.level === 1
+      ? "GALE REEFS  /  PRISMATIC SPLIT  /  TWO RECEIVERS"
+      : gameState.level === 2
+        ? "AURORA VAULT  /  THREE RECEIVERS  /  LOWER WINCH"
+        : "STARFALL CROWN  /  FOUR RECEIVERS  /  DUAL PRISMS";
+    ctx.fillText(message, 640, 130);
   }
 
   function render(time) {
@@ -957,7 +966,8 @@
   function update(dt) {
     if (gameState.mode === STATE.PLAYING) {
       gameState.elapsed += dt;
-      gameState.wind = Math.sin(gameState.elapsed * .45) * (gameState.level === 0 ? .4 : 1.2) + Math.sin(gameState.elapsed * 1.7) * .12;
+      const windStrength = gameState.level === 0 ? .4 : gameState.level === 1 ? 1.2 : gameState.level === 2 ? 1.55 : 1.75;
+      gameState.wind = Math.sin(gameState.elapsed * .45) * windStrength + Math.sin(gameState.elapsed * 1.7) * .12;
       gameState.fog = clamp(gameState.elapsed / gameState.fogTime, 0, 1);
       const config = levelConfig();
       config.nodes.forEach(node => node.update(dt, gameState.elapsed, gameState.wind));
@@ -1111,7 +1121,7 @@
       if (target.lit && gameState.lockProgress[index] > .2) gameState.helpDone.lock = true;
     });
     if (gameState.lockProgress.length && gameState.lockProgress.every(value => value >= 1.5)) {
-      gameState.mode = gameState.level === 0 ? STATE.LEVEL_COMPLETE : STATE.WIN;
+      gameState.mode = gameState.level === LEVEL_COUNT - 1 ? STATE.WIN : STATE.LEVEL_COMPLETE;
       gameState.rays.forEach(ray => ray.charted = true);
       sound.tone(390, .7, "sine", .09, 780);
       burst(1120, 360, 38, "#a9f4d0");
@@ -1201,10 +1211,28 @@
 
   function makeLevel(index) {
     const isGale = index === 1;
+    const isAurora = index === 2;
+    const isStarfall = index === 3;
     const pylonA = new Pylon(70, 368, "left");
     const pylonB = new Pylon(1210, 368, "right");
     const pylonTop = new Pylon(640, 170, "top");
-    const nodes = isGale
+    const pylonBottom = new Pylon(640, 570, "bottom");
+    const nodes = isStarfall
+      ? [
+          new SextantNode({ id: 1, name: "Dawn Prism", anchorA: pylonA, anchorB: pylonB, t: .32, x: 435, y: 368, angle: .34, prism: true }),
+          new SextantNode({ id: 2, name: "Dusk Prism", anchorA: pylonA, anchorB: pylonB, t: .64, x: 800, y: 368, angle: 2.8, prism: true }),
+          new SextantNode({ id: 3, name: "Crown Mirror", anchorA: pylonTop, anchorB: pylonBottom, t: .42, x: 640, y: 338, angle: .18 }),
+          new SextantNode({ id: 4, name: "North Mirror", anchorA: pylonTop, anchorB: pylonB, t: .35, x: 840, y: 239, angle: 2.55 }),
+          new SextantNode({ id: 5, name: "South Mirror", anchorA: pylonA, anchorB: pylonBottom, t: .68, x: 458, y: 505, angle: .22 })
+        ]
+      : isAurora
+      ? [
+          new SextantNode({ id: 1, name: "Wayfinder", anchorA: pylonA, anchorB: pylonB, t: .32, x: 445, y: 368, angle: -.16 }),
+          new SextantNode({ id: 2, name: "Aurora Prism", anchorA: pylonTop, anchorB: pylonB, t: .48, x: 900, y: 255, angle: .28, prism: true }),
+          new SextantNode({ id: 3, name: "Lower Lookout", anchorA: pylonA, anchorB: pylonBottom, t: .68, x: 458, y: 510, angle: .18 }),
+          new SextantNode({ id: 4, name: "Crosswind Mirror", anchorA: pylonTop, anchorB: pylonBottom, t: .5, x: 640, y: 370, angle: .15 })
+        ]
+      : isGale
       ? [
               new SextantNode({ id: 1, name: "Wayfinder", anchorA: pylonA, anchorB: pylonB, t: .34, x: 458, y: 368, angle: -.12 }),
               new SextantNode({ id: 2, name: "Prism", anchorA: pylonTop, anchorB: pylonB, t: .45, x: 897, y: 259, angle: .33, prism: true }),
@@ -1214,13 +1242,42 @@
           new SextantNode({ id: 1, name: "Wayfinder", anchorA: pylonA, anchorB: pylonB, t: .34, x: 458, y: 368, angle: .16 }),
           new SextantNode({ id: 2, name: "Lookout", anchorA: pylonA, anchorB: pylonB, t: .7, x: 868, y: 368, angle: .12 })
         ];
-    const targets = isGale
+    const targets = isStarfall
+      ? [
+          new TargetBeacon({ id: 1, x: 1120, y: 155, label: "DAWN RECEIVER" }),
+          new TargetBeacon({ id: 2, x: 1120, y: 285, label: "NORTH RECEIVER" }),
+          new TargetBeacon({ id: 3, x: 1120, y: 455, label: "DUSK RECEIVER" }),
+          new TargetBeacon({ id: 4, x: 1120, y: 585, label: "CROWN RECEIVER" })
+        ]
+      : isAurora
+      ? [
+          new TargetBeacon({ id: 1, x: 1120, y: 185, label: "NORTH RECEIVER" }),
+          new TargetBeacon({ id: 2, x: 1120, y: 365, label: "AURORA RECEIVER" }),
+          new TargetBeacon({ id: 3, x: 1120, y: 545, label: "SOUTH RECEIVER" })
+        ]
+      : isGale
       ? [
           new TargetBeacon({ id: 1, x: 1120, y: 195, label: "NORTH RECEIVER" }),
           new TargetBeacon({ id: 2, x: 1120, y: 465, label: "SOUTH RECEIVER" })
         ]
       : [new TargetBeacon({ id: 1, x: 1120, y: 462, label: "SAFE LANE BEACON" })];
-    const shoals = isGale
+    const shoals = isStarfall
+      ? [
+          new Shoal({ id: 1, x: 590, y: 260, rx: 51, ry: 30, speed: .51, axis: "vertical", phase: .7, kind: "reef" }),
+          new Shoal({ id: 2, x: 770, y: 480, rx: 58, ry: 35, speed: .49, axis: "horizontal", phase: 2.3 }),
+          new Shoal({ id: 3, x: 360, y: 540, rx: 54, ry: 31, speed: .53, axis: "vertical", phase: 1.4, kind: "reef" }),
+          new Shoal({ id: 4, x: 1000, y: 300, rx: 46, ry: 29, speed: .5, axis: "horizontal", phase: 2.9 }),
+          new Shoal({ id: 5, x: 990, y: 570, rx: 48, ry: 31, speed: .52, axis: "vertical", phase: 1.1, kind: "reef" })
+        ]
+      : isAurora
+      ? [
+          new Shoal({ id: 1, x: 568, y: 285, rx: 50, ry: 31, speed: .52, axis: "vertical", phase: .8, kind: "reef" }),
+          new Shoal({ id: 2, x: 740, y: 465, rx: 60, ry: 34, speed: .48, axis: "horizontal", phase: 2.1 }),
+          new Shoal({ id: 3, x: 335, y: 535, rx: 54, ry: 30, speed: .53, axis: "vertical", phase: 1.5, kind: "reef" }),
+          new Shoal({ id: 4, x: 1000, y: 270, rx: 45, ry: 29, speed: .49, axis: "horizontal", phase: 2.8 }),
+          new Shoal({ id: 5, x: 970, y: 560, rx: 48, ry: 30, speed: .54, axis: "vertical", phase: 1.2, kind: "reef" })
+        ]
+      : isGale
       ? [
           new Shoal({ id: 1, x: 568, y: 500, rx: 46, ry: 31, speed: .57, axis: "vertical", phase: .8, kind: "reef" }),
           new Shoal({ id: 2, x: 893, y: 558, rx: 57, ry: 34, speed: .49, axis: "horizontal", phase: 2.1 }),
@@ -1232,11 +1289,12 @@
           new Shoal({ id: 2, x: 960, y: 236, rx: 49, ry: 28, speed: .39, axis: "vertical", phase: 2.4, kind: "reef" })
         ];
     return {
-      title: isGale ? "The Gale Reefs" : "Calm Cloud Docks",
-      time: isGale ? 45 : 60,
-      snapping: isGale,
+      title: isStarfall ? "The Starfall Crown" : isAurora ? "The Aurora Vault" : isGale ? "The Gale Reefs" : "Calm Cloud Docks",
+      time: isStarfall ? 45 : isAurora ? 50 : isGale ? 45 : 60,
+      snapping: isGale || isAurora || isStarfall,
       nodes, targets, shoals,
-      pylons: isGale ? [pylonA, pylonB, pylonTop] : [pylonA, pylonB]
+      pylons: isStarfall || isAurora ? [pylonA, pylonB, pylonTop, pylonBottom]
+        : isGale ? [pylonA, pylonB, pylonTop] : [pylonA, pylonB]
     };
   }
 
@@ -1245,7 +1303,7 @@
   }
 
   function loadLevel(index, startPlaying) {
-    gameState.level = clamp(index, 0, 1);
+    gameState.level = clamp(index, 0, LEVEL_COUNT - 1);
     gameState.elapsed = 0;
     gameState.wind = 0;
     gameState.fog = 0;
@@ -1294,7 +1352,7 @@
       sound.unlock();
       sound.click();
     } else if (action === "next") {
-      loadLevel(1, true);
+      loadLevel(gameState.level + 1, true);
       sound.click();
     } else if (action === "retry" || action === "reset") {
       restart();
