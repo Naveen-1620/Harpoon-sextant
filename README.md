@@ -18,7 +18,6 @@ Touchscreen sailing and lock controls are also available.
 - **Three-Node Passage**: steer through the moving shoals and lock each mark in order before docking.
 - **Tension in the Line**: adjust the tether, then align all three mirrors to light the harbor.
 - **The Vanishing Channel**: navigate the shoals and unstable tether before the fog closes the route.
-- **Crosscurrent Run**: counter a shifting tide, weave through four moving shoals, lock four marks, and dock.
 
 Each shoal collision damages the tow line; four hits end the run. Lost voyages can be restarted, and completions are saved in the browser.
 
