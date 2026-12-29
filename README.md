@@ -2,6 +2,10 @@
 
 A playable 2D sea-navigation game. Open `index.html` in a modern browser to sail.
 
+## Running with Wine
+
+This is a browser game, not a Windows executable. On Linux, run `sh play-with-wine.sh` to open it through Wine's registered HTML handler. A browser must be installed or associated with `.html` in the Wine prefix. You can also open `index.html` directly in a modern Linux browser without Wine.
+
 ## Controls
 
 - **WASD** or **arrow keys**: steer in sailing voyages; left/right turn the selected mirror in the mirror voyage
