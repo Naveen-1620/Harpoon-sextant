@@ -171,7 +171,7 @@ a:focus-visible {
   color: var(--text);
 }
 
-.phase-number {
+.phase-marker {
   display: grid;
   width: 31px;
   height: 31px;
@@ -179,15 +179,15 @@ a:focus-visible {
   border: 1px solid #29434b;
   border-radius: 4px;
   color: #a2b6b0;
-  font: 11px var(--mono);
+  font: 15px var(--mono);
 }
 
-.phase-link.is-active .phase-number {
+.phase-link.is-active .phase-marker {
   border-color: #5da991;
   color: var(--accent-bright);
 }
 
-.phase-link.is-complete .phase-number {
+.phase-link.is-complete .phase-marker {
   border-color: #397764;
   background: rgba(55, 120, 97, 0.16);
   color: var(--accent);

@@ -1,6 +1,6 @@
 {
   "id": "phase3-basic-winch-control",
-  "title": "Phase 3: Basic Winch Control",
+  "title": "Basic Winch Control",
   "difficulty": "beginner",
   "summary": "Use the winch to pull in and release the tether, moving the sextant between marked positions.",
   "learningObjectives": [

@@ -3,7 +3,7 @@
 const PHASE_DATA = [
     {
         "id":  "phase1-alignment",
-        "title":  "Phase 1: Alignment",
+        "title":  "Alignment",
         "difficulty":  "beginner",
         "summary":  "Learn to control the winch-tether sextant, align two horizon mirrors, and open a safe sea lane.",
         "learningObjectives":  [
@@ -97,7 +97,7 @@ const PHASE_DATA = [
     },
     {
         "id":  "phase2-mirror-connection",
-        "title":  "Phase 2: Mirror Connection",
+        "title":  "Mirror Connection",
         "difficulty":  "beginner",
         "summary":  "Rotate three horizon mirrors to guide a continuous light path to the target indicator.",
         "learningObjectives":  [
@@ -202,7 +202,7 @@ const PHASE_DATA = [
     },
     {
         "id":  "phase3-basic-winch-control",
-        "title":  "Phase 3: Basic Winch Control",
+        "title":  "Basic Winch Control",
         "difficulty":  "beginner",
         "summary":  "Use the winch to pull in and release the tether, moving the sextant between marked positions.",
         "learningObjectives":  [
@@ -285,7 +285,7 @@ const PHASE_DATA = [
     },
     {
         "id":  "phase4-moving-cloud-shoals",
-        "title":  "Phase 4: Moving Cloud Shoals",
+        "title":  "Moving Cloud Shoals",
         "difficulty":  "beginner",
         "summary":  "Observe slow-moving cloud shoals and align the horizon mirrors during a clear window to open the safe sea lane.",
         "learningObjectives":  [
@@ -398,7 +398,7 @@ const PHASE_DATA = [
     },
     {
         "id":  "phase5-first-navigation-challenge",
-        "title":  "Phase 5: First Navigation Challenge",
+        "title":  "First Navigation Challenge",
         "difficulty":  "beginner",
         "summary":  "Use the winch, align horizon mirrors, and time the crossing of moving cloud shoals to chart a safe route to the destination dock.",
         "learningObjectives":  [
@@ -563,7 +563,7 @@ const PHASE_DATA = [
     },
     {
         "id":  "phase6-multiple-sextants",
-        "title":  "Phase 6: Multiple Sextants",
+        "title":  "Multiple Sextants",
         "difficulty":  "intermediate",
         "summary":  "Coordinate two independently winched sextant assemblies to connect both mirror sections and activate the navigation route.",
         "learningObjectives":  [
@@ -747,7 +747,7 @@ const PHASE_DATA = [
     },
     {
         "id":  "phase7-narrow-sea-lane",
-        "title":  "Phase 7: Narrow Sea Lane",
+        "title":  "Narrow Sea Lane",
         "difficulty":  "intermediate",
         "summary":  "Thread a precise mirror path through a narrow passage that shifts between moving cloud shoals.",
         "learningObjectives":  [
@@ -902,7 +902,7 @@ const PHASE_DATA = [
     },
     {
         "id":  "phase8-unstable-tether",
-        "title":  "Phase 8: Unstable Tether",
+        "title":  "Unstable Tether",
         "difficulty":  "intermediate",
         "summary":  "Compensate for an unstable winch cable that shifts the sextant, making careful positioning and mirror alignment essential.",
         "learningObjectives":  [
@@ -1045,7 +1045,7 @@ const PHASE_DATA = [
     },
     {
         "id":  "phase9-drifting-fog",
-        "title":  "Phase 9: Drifting Fog",
+        "title":  "Drifting Fog",
         "difficulty":  "intermediate",
         "summary":  "Complete the mirror alignment and confirm the route before drifting fog obscures the distant target.",
         "learningObjectives":  [
@@ -1166,7 +1166,7 @@ const PHASE_DATA = [
     },
     {
         "id":  "phase10-double-mirror-challenge",
-        "title":  "Phase 10: Double Mirror Challenge",
+        "title":  "Double Mirror Challenge",
         "difficulty":  "intermediate",
         "summary":  "Align two connected mirror systems so a continuous light path reveals the final safe route.",
         "learningObjectives":  [
@@ -1347,11 +1347,9 @@ function initialize() {
 function cacheElements() {
   const ids = [
     "phase-list",
-    "phase-count",
     "breadcrumb-phase",
     "restart-button",
     "app-error",
-    "level-number",
     "level-difficulty",
     "level-title",
     "level-summary",
@@ -1390,8 +1388,8 @@ function renderNavigation() {
     const complete = isLevelComplete(level);
     return `
       <button class="phase-link${complete ? " is-complete" : ""}" type="button" data-level-index="${index}" aria-current="${index === state.activeLevelIndex ? "page" : "false"}">
-        <span class="phase-number">${String(index + 1).padStart(2, "0")}</span>
-        <span class="phase-name">${escapeHtml(level.title.replace(/^Phase\s+\d+\s*:\s*/i, ""))}</span>
+        <span class="phase-marker" aria-hidden="true">&bull;</span>
+        <span class="phase-name">${escapeHtml(level.title)}</span>
         <span class="phase-check" aria-hidden="true">${complete ? "&#10003;" : ""}</span>
       </button>`;
   }).join("");
@@ -1399,7 +1397,6 @@ function renderNavigation() {
   elements.phaseList.querySelectorAll("[data-level-index]").forEach((button) => {
     button.addEventListener("click", () => openLevel(Number(button.dataset.levelIndex)));
   });
-  elements.phaseCount.textContent = `${countCompletedLevels()} / ${state.levels.length}`;
 }
 
 function openLevel(index) {
@@ -1437,7 +1434,6 @@ function renderLevel() {
   if (!level) return;
 
   elements.breadcrumbPhase.textContent = level.title.toUpperCase();
-  elements.levelNumber.textContent = `PHASE ${String(state.activeLevelIndex + 1).padStart(2, "0")}`;
   elements.levelDifficulty.textContent = level.difficulty || "TRAINING";
   elements.levelTitle.textContent = level.title;
   elements.levelSummary.textContent = level.summary;
@@ -1823,10 +1819,6 @@ function getCompletedSteps(level) {
 function isLevelComplete(level) {
   const completed = state.completedSteps[level.id];
   return Array.isArray(completed) && completed.length === level.tutorial.length;
-}
-
-function countCompletedLevels() {
-  return state.levels.filter(isLevelComplete).length;
 }
 
 function loadProgress() {
