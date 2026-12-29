@@ -1,1856 +1,959 @@
 "use strict";
 
-const PHASE_DATA = [
+(() => {
+  const WIDTH = 960;
+  const HEIGHT = 500;
+  const TENSION_LOW = 34;
+  const TENSION_HIGH = 68;
+  const SAVE_KEY = "harpoon-sextant-voyages-v2";
+
+  const LEVELS = [
     {
-        "id":  "phase1-alignment",
-        "title":  "Alignment",
-        "difficulty":  "beginner",
-        "summary":  "Learn to control the winch-tether sextant, align two horizon mirrors, and open a safe sea lane.",
-        "learningObjectives":  [
-                                   "Use the winch to pay out and reel in the tether.",
-                                   "Observe how tether length and tension affect sextant alignment.",
-                                   "Align two horizon mirrors to establish a safe sea lane."
-                               ],
-        "startState":  {
-                           "sextant":  "at the starting platform",
-                           "tether":  {
-                                          "attached":  true,
-                                          "length":  "short",
-                                          "tension":  "neutral"
-                                      },
-                           "horizonMirrors":  [
-                                                  {
-                                                      "id":  "horizon-mirror-1",
-                                                      "state":  "misaligned",
-                                                      "position":  "near horizon, left of lane"
-                                                  },
-                                                  {
-                                                      "id":  "horizon-mirror-2",
-                                                      "state":  "misaligned",
-                                                      "position":  "near horizon, right of lane"
-                                                  }
-                                              ],
-                           "seaLane":  "closed"
-                       },
-        "controls":  [
-                         {
-                             "action":  "pay_out",
-                             "effect":  "Lengthen the tether and move the sextant outward."
-                         },
-                         {
-                             "action":  "reel_in",
-                             "effect":  "Shorten the tether and draw the sextant inward."
-                         },
-                         {
-                             "action":  "hold",
-                             "effect":  "Stop the winch and let tether tension settle."
-                         },
-                         {
-                             "action":  "align",
-                             "effect":  "Adjust the sextant aim while the tether is steady."
-                         }
-                     ],
-        "tutorial":  [
-                         {
-                             "id":  "winch-basics",
-                             "instruction":  "The sextant is tethered to your platform. Pay out to extend its reach, reel in to bring it back, and hold to steady it.",
-                             "completeWhen":  "The player pays out, reels in, and holds the winch at least once."
-                         },
-                         {
-                             "id":  "steady-the-sextant",
-                             "instruction":  "A taut, moving tether makes precise alignment harder. Stop the winch and wait for the sextant to settle before aiming.",
-                             "completeWhen":  "The player holds the winch until tether tension is steady."
-                         },
-                         {
-                             "id":  "align-first-mirror",
-                             "instruction":  "Aim the sextant at the first horizon mirror. Make small adjustments and confirm when its reflected horizon lines up with the sight.",
-                             "target":  "horizon-mirror-1",
-                             "completeWhen":  "The first mirror is aligned."
-                         },
-                         {
-                             "id":  "align-second-mirror",
-                             "instruction":  "Use the winch to reach the second mirror, steady the tether, then align its reflection with the first.",
-                             "target":  "horizon-mirror-2",
-                             "completeWhen":  "The second mirror is aligned with the first."
-                         },
-                         {
-                             "id":  "open-safe-lane",
-                             "instruction":  "Both horizon mirrors are aligned. Confirm the sightline to chart the safe passage.",
-                             "completeWhen":  "The player confirms the continuous sightline through both mirrors."
-                         }
-                     ],
-        "successCriteria":  [
-                                "horizon-mirror-1 is aligned",
-                                "horizon-mirror-2 is aligned",
-                                "The sightline passes through both mirrors",
-                                "The sea lane is marked safe"
-                            ],
-        "failureAndRecovery":  {
-                                   "misalignment":  "Keep the lane closed and let the player adjust the sextant again.",
-                                   "tetherAtReachLimit":  "Stop further payout and prompt the player to reposition or reel in.",
-                                   "unstableTether":  "Do not accept alignment until the player holds the winch and the tether settles."
-                               },
-        "completion":  {
-                           "seaLane":  "open",
-                           "nextLevel":  "phase2"
-                       }
+      id: "three-node-passage",
+      title: "Three-Node Passage",
+      skill: "NAVIGATION",
+      summary: "Read the shoal drift, sail through three sextant nodes in sequence, and reach the harbor.",
+      brief: "The lanterns only answer in order. Watch how the quick shoals sweep across the channel, steer into each lit node, then tap E to lock it before heading for the harbor.",
+      objectives: ["Reach and lock the first sextant node.", "Follow the route signal and lock the middle node.", "Lock the final node, then dock at the harbor."],
+      mode: "nodes",
+      fog: false,
+      speed: 116,
+      start: { x: 86, y: 244 },
+      nodes: [
+        { x: 245, y: 145, name: "Outer mark" },
+        { x: 480, y: 328, name: "Crossing mark" },
+        { x: 725, y: 154, name: "Harbor mark" }
+      ],
+      dock: { x: 872, y: 338, name: "Harbor" },
+      shoals: [
+        { x: 328, y: 238, r: 47, vx: 132, vy: 39, phase: 0.4 },
+        { x: 632, y: 285, r: 58, vx: -110, vy: -46, phase: 1.8 },
+        { x: 770, y: 245, r: 43, vx: 94, vy: 64, phase: 3.2 }
+      ]
     },
     {
-        "id":  "phase2-mirror-connection",
-        "title":  "Mirror Connection",
-        "difficulty":  "beginner",
-        "summary":  "Rotate three horizon mirrors to guide a continuous light path to the target indicator.",
-        "learningObjectives":  [
-                                   "Rotate each horizon mirror to change the reflected beam direction.",
-                                   "Connect the mirrors in order to maintain one continuous light path.",
-                                   "Guide the final reflection to the target indicator."
-                               ],
-        "startState":  {
-                           "lightSource":  {
-                                               "position":  "near horizon, left of the mirror line",
-                                               "beam":  "on"
-                                           },
-                           "horizonMirrors":  [
-                                                  {
-                                                      "id":  "horizon-mirror-1",
-                                                      "position":  "left",
-                                                      "orientation":  "misaligned"
-                                                  },
-                                                  {
-                                                      "id":  "horizon-mirror-2",
-                                                      "position":  "center",
-                                                      "orientation":  "misaligned"
-                                                  },
-                                                  {
-                                                      "id":  "horizon-mirror-3",
-                                                      "position":  "right",
-                                                      "orientation":  "misaligned"
-                                                  }
-                                              ],
-                           "targetIndicator":  {
-                                                   "position":  "beyond the third mirror",
-                                                   "state":  "unlit"
-                                               },
-                           "lightPath":  "broken"
-                       },
-        "interactionRules":  [
-                                 "Select a horizon mirror and rotate it to change the direction of its reflected beam.",
-                                 "A beam must hit the reflective face of the next mirror to continue the path.",
-                                 "The final mirror must direct its beam onto the target indicator."
-                             ],
-        "controls":  [
-                         {
-                             "action":  "rotate_clockwise",
-                             "effect":  "Rotate the selected mirror clockwise."
-                         },
-                         {
-                             "action":  "rotate_counterclockwise",
-                             "effect":  "Rotate the selected mirror counterclockwise."
-                         },
-                         {
-                             "action":  "inspect_light_path",
-                             "effect":  "Show which mirrors the beam currently reaches and where it stops."
-                         }
-                     ],
-        "tutorial":  [
-                         {
-                             "id":  "trace-the-beam",
-                             "instruction":  "Follow the incoming beam from the light source. The mirrors must pass the light from the first mirror to the second, then to the third.",
-                             "completeWhen":  "The player inspects the incoming light path."
-                         },
-                         {
-                             "id":  "connect-first-mirror",
-                             "instruction":  "Select the first horizon mirror and rotate it until its reflected beam reaches the second mirror.",
-                             "target":  "horizon-mirror-1",
-                             "completeWhen":  "The first mirror reflects light onto the second."
-                         },
-                         {
-                             "id":  "connect-second-mirror",
-                             "instruction":  "Rotate the second mirror so the beam from the first reaches the third mirror.",
-                             "target":  "horizon-mirror-2",
-                             "completeWhen":  "The second mirror reflects light onto the third."
-                         },
-                         {
-                             "id":  "aim-at-target",
-                             "instruction":  "Rotate the third mirror to direct the beam onto the target indicator.",
-                             "target":  "horizon-mirror-3",
-                             "completeWhen":  "The third mirror directs light onto the target indicator."
-                         },
-                         {
-                             "id":  "verify-continuous-path",
-                             "instruction":  "Inspect the full light path and make small corrections to any mirror where the beam breaks.",
-                             "completeWhen":  "A continuous beam reaches the target indicator through all three mirrors."
-                         }
-                     ],
-        "successCriteria":  [
-                                "The incoming beam reaches horizon-mirror-1.",
-                                "horizon-mirror-1 reflects the beam onto horizon-mirror-2.",
-                                "horizon-mirror-2 reflects the beam onto horizon-mirror-3.",
-                                "horizon-mirror-3 reflects the beam onto the target indicator.",
-                                "The target indicator is lit by one continuous path through all three mirrors."
-                            ],
-        "failureAndRecovery":  {
-                                   "beamMissesMirror":  "Keep the target indicator unlit and show where the beam stops. Let the player rotate that mirror and inspect the path again.",
-                                   "partialPath":  "Preserve the aligned portion of the path so the player can focus on the next misaligned mirror.",
-                                   "overshotAlignment":  "Allow rotation in either direction and reinspection without resetting the other mirrors."
-                               },
-        "completion":  {
-                           "lightPath":  "continuous",
-                           "targetIndicator":  "lit",
-                           "nextLevel":  "phase3"
-                       }
+      id: "tension-and-mirrors",
+      title: "Tension in the Line",
+      skill: "INSTRUMENTS",
+      summary: "Keep cable tension in the safe band while aligning each mirror to carry a signal to the harbor.",
+      brief: "A slack or over-tight cable makes the sextant wander. Pay out or reel in to keep tension in the green band. Click each mirror and rotate it until its beam meets the next lantern.",
+      objectives: ["Manage the cable to keep tension stable.", "Align each mirror to pass its beam forward.", "Keep the tether stable and light the harbor beacon."],
+      mode: "mirrors",
+      fog: false,
+      speed: 70,
+      start: { x: 115, y: 365 },
+      nodes: [
+        { x: 232, y: 136, name: "Source lantern" },
+        { x: 477, y: 328, name: "Relay lantern" },
+        { x: 748, y: 147, name: "Harbor beacon" }
+      ],
+      mirrors: [
+        { x: 262, y: 250, angle: -22, name: "Entrance mirror" },
+        { x: 506, y: 188, angle: 34, name: "Relay mirror" },
+        { x: 726, y: 300, angle: -38, name: "Harbor mirror" }
+      ],
+      shoals: [
+        { x: 370, y: 247, r: 56, vx: 61, vy: 22, phase: 0.3 },
+        { x: 679, y: 253, r: 51, vx: -55, vy: 31, phase: 2.2 }
+      ]
     },
     {
-        "id":  "phase3-basic-winch-control",
-        "title":  "Basic Winch Control",
-        "difficulty":  "beginner",
-        "summary":  "Use the winch to pull in and release the tether, moving the sextant between marked positions.",
-        "learningObjectives":  [
-                                   "Pull in the tether to move the sextant closer to the winch.",
-                                   "Release the tether to move the sextant farther away.",
-                                   "Use the winch hold control to steady the sextant at a target position."
-                               ],
-        "startState":  {
-                           "winch":  {
-                                         "state":  "stopped",
-                                         "cableAttached":  true
-                                     },
-                           "tether":  {
-                                          "length":  "medium",
-                                          "tension":  "neutral"
-                                      },
-                           "sextant":  {
-                                           "position":  "starting mark",
-                                           "movement":  "steady"
-                                       },
-                           "positionMarkers":  [
-                                                   "near mark",
-                                                   "starting mark",
-                                                   "far mark"
-                                               ]
-                       },
-        "interactionRules":  [
-                                 "Pulling in shortens the tether and moves the attached sextant toward the winch.",
-                                 "Releasing pays out the tether and moves the attached sextant away from the winch.",
-                                 "Holding stops winch movement and steadies the sextant at its current position."
-                             ],
-        "controls":  [
-                         {
-                             "action":  "pull_tether",
-                             "effect":  "Retract the cable and move the sextant toward the winch."
-                         },
-                         {
-                             "action":  "release_tether",
-                             "effect":  "Pay out the cable and move the sextant away from the winch."
-                         },
-                         {
-                             "action":  "hold_winch",
-                             "effect":  "Stop the winch and steady the sextant."
-                         }
-                     ],
-        "tutorial":  [
-                         {
-                             "id":  "pull-sextant-closer",
-                             "instruction":  "Use pull to retract the tether. Watch the sextant move toward the winch and stop when it reaches the near mark.",
-                             "target":  "near mark",
-                             "completeWhen":  "The sextant reaches the near mark using pull_tether."
-                         },
-                         {
-                             "id":  "release-sextant-outward",
-                             "instruction":  "Use release to pay out the tether. The sextant should move away from the winch toward the far mark.",
-                             "target":  "far mark",
-                             "completeWhen":  "The sextant reaches the far mark using release_tether."
-                         },
-                         {
-                             "id":  "hold-position",
-                             "instruction":  "Hold the winch to stop cable movement and steady the sextant at the marked position.",
-                             "completeWhen":  "The winch is held and the sextant is steady at the far mark."
-                         }
-                     ],
-        "successCriteria":  [
-                                "The player pulls the tether to move the sextant from the starting mark to the near mark.",
-                                "The player releases the tether to move the sextant from the near mark to the far mark.",
-                                "The player holds the winch to stop movement and steady the sextant at the far mark."
-                            ],
-        "failureAndRecovery":  {
-                                   "overshotPositionMarker":  "Allow the player to reverse direction with pull_tether or release_tether and try again.",
-                                   "cableAtTravelLimit":  "Stop winch movement at the cable limit and show the player which direction remains available.",
-                                   "sextantStillMoving":  "Do not count the position as steady until the player uses hold_winch."
-                               },
-        "completion":  {
-                           "sextantPosition":  "far mark",
-                           "winchState":  "stopped",
-                           "nextLevel":  "phase4"
-                       }
-    },
-    {
-        "id":  "phase4-moving-cloud-shoals",
-        "title":  "Moving Cloud Shoals",
-        "difficulty":  "beginner",
-        "summary":  "Observe slow-moving cloud shoals and align the horizon mirrors during a clear window to open the safe sea lane.",
-        "learningObjectives":  [
-                                   "Observe the slow, predictable movement of cloud shoals across the sea lane.",
-                                   "Recognize when the full lane is clear.",
-                                   "Time mirror alignment so a continuous sightline opens the lane before the shoals return."
-                               ],
-        "startState":  {
-                           "seaLane":  "closed",
-                           "cloudShoals":  [
-                                               {
-                                                   "id":  "cloud-shoal-1",
-                                                   "position":  "crossing the entrance",
-                                                   "movement":  "slow, steady drift toward the exit",
-                                                   "blocksSeaLane":  true
-                                               },
-                                               {
-                                                   "id":  "cloud-shoal-2",
-                                                   "position":  "approaching from beyond the exit",
-                                                   "movement":  "slow, steady drift toward the entrance",
-                                                   "blocksSeaLane":  false
-                                               }
-                                           ],
-                           "movementPattern":  "The shoals drift on a predictable repeating cycle, leaving a short clear window between crossings.",
-                           "horizonMirrors":  [
-                                                  {
-                                                      "id":  "horizon-mirror-1",
-                                                      "position":  "entrance",
-                                                      "orientation":  "misaligned"
-                                                  },
-                                                  {
-                                                      "id":  "horizon-mirror-2",
-                                                      "position":  "middle",
-                                                      "orientation":  "misaligned"
-                                                  },
-                                                  {
-                                                      "id":  "horizon-mirror-3",
-                                                      "position":  "exit",
-                                                      "orientation":  "misaligned"
-                                                  }
-                                              ],
-                           "lightPath":  "blocked"
-                       },
-        "interactionRules":  [
-                                 "Cloud shoals move slowly and continue drifting while the player observes or adjusts mirrors.",
-                                 "A shoal covering any part of the lane blocks the safe passage.",
-                                 "The lane can only open when both shoals are clear and all three mirrors form one continuous sightline."
-                             ],
-        "controls":  [
-                         {
-                             "action":  "observe_shoals",
-                             "effect":  "Track shoal positions and the direction they are drifting."
-                         },
-                         {
-                             "action":  "wait",
-                             "effect":  "Let the shoals continue their slow drift until a clear window appears."
-                         },
-                         {
-                             "action":  "rotate_clockwise",
-                             "effect":  "Rotate the selected horizon mirror clockwise."
-                         },
-                         {
-                             "action":  "rotate_counterclockwise",
-                             "effect":  "Rotate the selected horizon mirror counterclockwise."
-                         },
-                         {
-                             "action":  "inspect_lane",
-                             "effect":  "Show whether either shoal blocks the lane and whether the mirror sightline is continuous."
-                         }
-                     ],
-        "tutorial":  [
-                         {
-                             "id":  "observe-cloud-shoal-movement",
-                             "instruction":  "Watch both cloud shoals drift across the lane. Notice their direction and the repeating gap between crossings.",
-                             "completeWhen":  "The player observes the shoals long enough to identify their drift and the upcoming clear window."
-                         },
-                         {
-                             "id":  "wait-for-clear-window",
-                             "instruction":  "Wait until both shoals have moved clear of the entire sea lane. Use the lane view to confirm the opening.",
-                             "completeWhen":  "Neither cloud shoal is covering any part of the lane."
-                         },
-                         {
-                             "id":  "align-mirrors-in-window",
-                             "instruction":  "During the clear window, rotate the entrance, middle, and exit mirrors to pass one continuous sightline through the lane.",
-                             "target":  "horizon-mirror-1,horizon-mirror-2,horizon-mirror-3",
-                             "completeWhen":  "All three mirrors are aligned while both shoals remain clear."
-                         },
-                         {
-                             "id":  "confirm-safe-lane",
-                             "instruction":  "Inspect the lane and confirm the continuous sightline before the next shoal drifts back across it.",
-                             "completeWhen":  "The clear lane has a continuous mirror sightline and is confirmed safe."
-                         }
-                     ],
-        "successCriteria":  [
-                                "Both cloud shoals are outside the sea lane.",
-                                "All three horizon mirrors are aligned into a continuous sightline during the clear window.",
-                                "The player confirms the lane is safe before either shoal returns."
-                            ],
-        "failureAndRecovery":  {
-                                   "shoalReturnsBeforeConfirmation":  "Keep the sea lane closed, preserve mirror orientations, and let the player wait for the next clear window.",
-                                   "brokenSightline":  "Identify the mirror where the light path stops so the player can correct it during a clear window.",
-                                   "clearWindowMissed":  "Keep the shoals moving on their predictable cycle and allow another timing attempt."
-                               },
-        "completion":  {
-                           "seaLane":  "open",
-                           "lightPath":  "continuous",
-                           "shoalsClearAtConfirmation":  true,
-                           "nextLevel":  "phase5"
-                       }
-    },
-    {
-        "id":  "phase5-first-navigation-challenge",
-        "title":  "First Navigation Challenge",
-        "difficulty":  "beginner",
-        "summary":  "Use the winch, align horizon mirrors, and time the crossing of moving cloud shoals to chart a safe route to the destination dock.",
-        "learningObjectives":  [
-                                   "Use pull and release winch controls to position the sextant at a survey mark.",
-                                   "Observe moving cloud shoals and find a clear route window.",
-                                   "Align three horizon mirrors into a continuous sightline during the clear window.",
-                                   "Chart a safe route from the starting platform to the destination dock."
-                               ],
-        "startState":  {
-                           "route":  "uncharted",
-                           "winch":  {
-                                         "state":  "stopped",
-                                         "cableAttached":  true
-                                     },
-                           "tether":  {
-                                          "length":  "medium",
-                                          "tension":  "neutral"
-                                      },
-                           "sextant":  {
-                                           "position":  "starting mark",
-                                           "movement":  "steady"
-                                       },
-                           "positionMarkers":  [
-                                                   "near mark",
-                                                   "starting mark",
-                                                   "survey mark"
-                                               ],
-                           "cloudShoals":  [
-                                               {
-                                                   "id":  "cloud-shoal-1",
-                                                   "position":  "crossing the entrance",
-                                                   "movement":  "slow, steady drift toward the dock",
-                                                   "blocksRoute":  true
-                                               },
-                                               {
-                                                   "id":  "cloud-shoal-2",
-                                                   "position":  "approaching from beyond the dock",
-                                                   "movement":  "slow, steady drift toward the starting platform",
-                                                   "blocksRoute":  false
-                                               }
-                                           ],
-                           "shoalMovementPattern":  "The shoals move on a slow, predictable cycle with a clear window between crossings.",
-                           "horizonMirrors":  [
-                                                  {
-                                                      "id":  "horizon-mirror-1",
-                                                      "position":  "entrance",
-                                                      "orientation":  "misaligned"
-                                                  },
-                                                  {
-                                                      "id":  "horizon-mirror-2",
-                                                      "position":  "middle",
-                                                      "orientation":  "misaligned"
-                                                  },
-                                                  {
-                                                      "id":  "horizon-mirror-3",
-                                                      "position":  "dock approach",
-                                                      "orientation":  "misaligned"
-                                                  }
-                                              ],
-                           "destinationDock":  {
-                                                   "position":  "beyond the shoal crossing",
-                                                   "indicator":  "unlit"
-                                               },
-                           "lightPath":  "broken"
-                       },
-        "interactionRules":  [
-                                 "Pulling in shortens the tether and moves the sextant toward the starting platform; releasing pays out cable and moves it toward the survey mark.",
-                                 "The sextant must be steady at the survey mark for precise mirror alignment.",
-                                 "The cloud shoals continue their slow, predictable movement while the player operates the winch or aligns mirrors.",
-                                 "A route can only be charted when both shoals are clear, the mirrors form a continuous sightline to the destination dock, and the sextant is steady."
-                             ],
-        "controls":  [
-                         {
-                             "action":  "pull_tether",
-                             "effect":  "Retract the cable and move the sextant toward the starting platform."
-                         },
-                         {
-                             "action":  "release_tether",
-                             "effect":  "Pay out the cable and move the sextant toward the survey mark."
-                         },
-                         {
-                             "action":  "hold_winch",
-                             "effect":  "Stop cable movement and steady the sextant."
-                         },
-                         {
-                             "action":  "observe_shoals",
-                             "effect":  "Track both shoals and their direction of drift."
-                         },
-                         {
-                             "action":  "wait",
-                             "effect":  "Let the shoals continue drifting until the route is clear."
-                         },
-                         {
-                             "action":  "rotate_clockwise",
-                             "effect":  "Rotate the selected horizon mirror clockwise."
-                         },
-                         {
-                             "action":  "rotate_counterclockwise",
-                             "effect":  "Rotate the selected horizon mirror counterclockwise."
-                         },
-                         {
-                             "action":  "inspect_route",
-                             "effect":  "Show sextant stability, shoal coverage, mirror alignment, and the sightline to the dock."
-                         },
-                         {
-                             "action":  "chart_route",
-                             "effect":  "Record the route to the destination dock if all safety conditions are met."
-                         }
-                     ],
-        "tutorial":  [
-                         {
-                             "id":  "practice-pull",
-                             "instruction":  "Pull in the tether to move the sextant from the starting mark toward the near mark.",
-                             "target":  "near mark",
-                             "completeWhen":  "The sextant reaches the near mark using pull_tether."
-                         },
-                         {
-                             "id":  "position-at-survey-mark",
-                             "instruction":  "Release the tether to move the sextant back outward to the survey mark, then hold the winch to steady it.",
-                             "target":  "survey mark",
-                             "completeWhen":  "The sextant is steady at the survey mark after using release_tether and hold_winch."
-                         },
-                         {
-                             "id":  "observe-and-time-the-shoals",
-                             "instruction":  "Observe both slow-moving shoals and wait for a window when the entire route to the dock is clear.",
-                             "completeWhen":  "The player identifies a clear window with both shoals outside the route."
-                         },
-                         {
-                             "id":  "align-route-mirrors",
-                             "instruction":  "While the sextant is steady and the route is clear, rotate the entrance, middle, and dock-approach mirrors to form one continuous sightline.",
-                             "target":  "horizon-mirror-1,horizon-mirror-2,horizon-mirror-3",
-                             "completeWhen":  "The three mirrors direct a continuous sightline to the destination dock during the clear window."
-                         },
-                         {
-                             "id":  "chart-safe-route",
-                             "instruction":  "Inspect the full route. When the dock is visible through the mirrors and both shoals are clear, chart the safe route before the window closes.",
-                             "target":  "destination dock",
-                             "completeWhen":  "The safe route to the destination dock is charted while all safety conditions are met."
-                         }
-                     ],
-        "successCriteria":  [
-                                "The player uses pull_tether to move the sextant toward the near mark and release_tether to return it to the survey mark.",
-                                "The sextant is steady at the survey mark when mirror alignment is confirmed.",
-                                "Both cloud shoals are outside the route when it is charted.",
-                                "All three horizon mirrors form a continuous sightline to the destination dock.",
-                                "The player charts the route before the clear window closes."
-                            ],
-        "failureAndRecovery":  {
-                                   "shoalReturnsBeforeCharting":  "Do not chart the route; preserve the mirror orientations and let the player wait for the next clear window.",
-                                   "sextantMovesDuringAlignment":  "Do not accept mirror alignment until the player holds the winch and the sextant steadies at the survey mark.",
-                                   "brokenSightline":  "Show which mirror breaks the path to the dock and allow it to be corrected without resetting the other mirrors.",
-                                   "sextantOvershootsMarker":  "Allow the player to reverse winch direction and return to the survey mark."
-                               },
-        "completion":  {
-                           "route":  "charted_safe",
-                           "destination":  "destination dock",
-                           "shoalsClearAtCharting":  true,
-                           "lightPath":  "continuous",
-                           "sextantPosition":  "survey mark",
-                           "nextLevel":  "phase6"
-                       }
-    },
-    {
-        "id":  "phase6-multiple-sextants",
-        "title":  "Multiple Sextants",
-        "difficulty":  "intermediate",
-        "summary":  "Coordinate two independently winched sextant assemblies to connect both mirror sections and activate the navigation route.",
-        "learningObjectives":  [
-                                   "Select and control each sextant assembly independently.",
-                                   "Position and steady both sextants with their own winch and tether.",
-                                   "Align the two mirror sections so light passes through both assemblies to the destination.",
-                                   "Verify that both systems are stable before activating the route."
-                               ],
-        "startState":  {
-                           "route":  "inactive",
-                           "lightSource":  {
-                                               "position":  "starting platform",
-                                               "state":  "on"
-                                           },
-                           "sextantAssemblies":  [
-                                                     {
-                                                         "id":  "sextant-assembly-1",
-                                                         "role":  "connect light source to relay beacon",
-                                                         "winch":  {
-                                                                       "state":  "stopped",
-                                                                       "cableAttached":  true
-                                                                   },
-                                                         "tether":  {
-                                                                        "length":  "medium",
-                                                                        "tension":  "neutral"
-                                                                    },
-                                                         "sextant":  {
-                                                                         "position":  "starting mark",
-                                                                         "movement":  "steady"
-                                                                     },
-                                                         "surveyPosition":  "survey mark",
-                                                         "mirrors":  [
-                                                                         {
-                                                                             "id":  "assembly-1-mirror-1",
-                                                                             "position":  "source side",
-                                                                             "orientation":  "misaligned"
-                                                                         },
-                                                                         {
-                                                                             "id":  "assembly-1-mirror-2",
-                                                                             "position":  "relay side",
-                                                                             "orientation":  "misaligned"
-                                                                         }
-                                                                     ],
-                                                         "routeSegment":  "broken"
-                                                     },
-                                                     {
-                                                         "id":  "sextant-assembly-2",
-                                                         "role":  "connect relay beacon to destination",
-                                                         "winch":  {
-                                                                       "state":  "stopped",
-                                                                       "cableAttached":  true
-                                                                   },
-                                                         "tether":  {
-                                                                        "length":  "medium",
-                                                                        "tension":  "neutral"
-                                                                    },
-                                                         "sextant":  {
-                                                                         "position":  "starting mark",
-                                                                         "movement":  "steady"
-                                                                     },
-                                                         "surveyPosition":  "survey mark",
-                                                         "mirrors":  [
-                                                                         {
-                                                                             "id":  "assembly-2-mirror-1",
-                                                                             "position":  "relay side",
-                                                                             "orientation":  "misaligned"
-                                                                         },
-                                                                         {
-                                                                             "id":  "assembly-2-mirror-2",
-                                                                             "position":  "destination side",
-                                                                             "orientation":  "misaligned"
-                                                                         }
-                                                                     ],
-                                                         "routeSegment":  "broken"
-                                                     }
-                                                 ],
-                           "relayBeacon":  {
-                                               "state":  "unlit"
-                                           },
-                           "destinationIndicator":  {
-                                                        "state":  "unlit"
-                                                    },
-                           "combinedLightPath":  "broken"
-                       },
-        "interactionRules":  [
-                                 "Each sextant assembly has its own winch, tether, sextant position, and pair of mirrors.",
-                                 "Winch controls affect only the currently selected assembly; mirror rotation affects only the selected mirror in that assembly.",
-                                 "Assembly 1 must connect the light source to the relay beacon, and assembly 2 must continue the path from the relay beacon to the destination.",
-                                 "The navigation route activates only when both sextants are steady at their survey positions and both mirror sections form one continuous light path."
-                             ],
-        "controls":  [
-                         {
-                             "action":  "select_assembly",
-                             "effect":  "Choose sextant-assembly-1 or sextant-assembly-2 for the next control."
-                         },
-                         {
-                             "action":  "pull_tether",
-                             "effect":  "Retract the selected assembly\u0027s cable and move its sextant toward its platform."
-                         },
-                         {
-                             "action":  "release_tether",
-                             "effect":  "Pay out the selected assembly\u0027s cable and move its sextant toward its survey position."
-                         },
-                         {
-                             "action":  "hold_winch",
-                             "effect":  "Stop the selected winch and steady that sextant."
-                         },
-                         {
-                             "action":  "select_mirror",
-                             "effect":  "Choose a mirror belonging to the currently selected assembly."
-                         },
-                         {
-                             "action":  "rotate_clockwise",
-                             "effect":  "Rotate the selected mirror clockwise."
-                         },
-                         {
-                             "action":  "rotate_counterclockwise",
-                             "effect":  "Rotate the selected mirror counterclockwise."
-                         },
-                         {
-                             "action":  "inspect_navigation_route",
-                             "effect":  "Show each assembly\u0027s position and stability, both route segments, the relay beacon, and the destination indicator."
-                         },
-                         {
-                             "action":  "activate_navigation_route",
-                             "effect":  "Activate the route when both assemblies are steady and the combined light path reaches the destination."
-                         }
-                     ],
-        "tutorial":  [
-                         {
-                             "id":  "select-first-assembly",
-                             "instruction":  "Select sextant-assembly-1. Its controls are independent from the second assembly, so check the selected assembly before operating its winch.",
-                             "target":  "sextant-assembly-1",
-                             "completeWhen":  "The player selects sextant-assembly-1."
-                         },
-                         {
-                             "id":  "position-first-assembly",
-                             "instruction":  "Use pull and release to position the first sextant at its survey mark, then hold its winch steady.",
-                             "target":  "sextant-assembly-1",
-                             "completeWhen":  "The first sextant is steady at its survey position."
-                         },
-                         {
-                             "id":  "connect-first-route-segment",
-                             "instruction":  "Select each mirror in assembly 1 and align the light from the source through both mirrors to the relay beacon.",
-                             "target":  "assembly-1-mirror-1,assembly-1-mirror-2",
-                             "completeWhen":  "Assembly 1 creates a continuous light path to the relay beacon."
-                         },
-                         {
-                             "id":  "position-and-align-second-assembly",
-                             "instruction":  "Select sextant-assembly-2, position its sextant at its survey mark, hold it steady, then align its mirrors from the relay beacon toward the destination.",
-                             "target":  "sextant-assembly-2",
-                             "completeWhen":  "The second sextant is steady and its mirrors connect the relay beacon to the destination."
-                         },
-                         {
-                             "id":  "coordinate-route-activation",
-                             "instruction":  "Inspect both assemblies. When both are steady and the light path runs from the source through the relay to the destination, activate the navigation route.",
-                             "completeWhen":  "The combined path is continuous and the route activates."
-                         }
-                     ],
-        "successCriteria":  [
-                                "Both sextants are at their survey positions and their winches are held steady.",
-                                "Assembly 1 reflects light from the source through its mirrors to the relay beacon.",
-                                "Assembly 2 reflects light from the relay beacon through its mirrors to the destination.",
-                                "The relay beacon and destination indicator are lit by one continuous combined path.",
-                                "The player activates the route while both assemblies remain stable."
-                            ],
-        "failureAndRecovery":  {
-                                   "wrongAssemblySelected":  "Show which assembly is selected and allow the player to switch before issuing winch or mirror controls.",
-                                   "oneAssemblyUnstable":  "Keep the route inactive and identify which sextant needs to be held steady; preserve both mirror alignments.",
-                                   "brokenRouteSegment":  "Identify whether the break is before or after the relay and allow the player to adjust only that assembly\u0027s mirrors.",
-                                   "sextantOvershootsSurveyPosition":  "Allow the player to reverse that assembly\u0027s winch direction and return to its survey mark."
-                               },
-        "completion":  {
-                           "route":  "active",
-                           "relayBeacon":  "lit",
-                           "destinationIndicator":  "lit",
-                           "assembly1":  "steady_and_aligned",
-                           "assembly2":  "steady_and_aligned",
-                           "nextLevel":  "phase7"
-                       }
-    },
-    {
-        "id":  "phase7-narrow-sea-lane",
-        "title":  "Narrow Sea Lane",
-        "difficulty":  "intermediate",
-        "summary":  "Thread a precise mirror path through a narrow passage that shifts between moving cloud shoals.",
-        "learningObjectives":  [
-                                   "Observe how the moving cloud shoals shift the narrow safe passage.",
-                                   "Precisely position each mirror inside the current passage.",
-                                   "Adjust mirror angles to maintain one continuous sightline to the destination.",
-                                   "Confirm the route while all mirrors remain safely within the passage."
-                               ],
-        "startState":  {
-                           "route":  "uncharted",
-                           "cloudShoals":  [
-                                               {
-                                                   "id":  "cloud-shoal-left",
-                                                   "position":  "left boundary of the passage",
-                                                   "movement":  "slow drift toward the center, then away",
-                                                   "blocksRoute":  true
-                                               },
-                                               {
-                                                   "id":  "cloud-shoal-right",
-                                                   "position":  "right boundary of the passage",
-                                                   "movement":  "slow drift toward the center, then away",
-                                                   "blocksRoute":  true
-                                               }
-                                           ],
-                           "passage":  {
-                                           "width":  "narrow",
-                                           "position":  "between the two cloud shoals",
-                                           "movement":  "shifts as the shoals drift",
-                                           "state":  "open"
-                                       },
-                           "horizonMirrors":  [
-                                                  {
-                                                      "id":  "passage-mirror-1",
-                                                      "position":  "entrance, outside the safe centerline",
-                                                      "orientation":  "misaligned",
-                                                      "positionTolerance":  "tight",
-                                                      "orientationTolerance":  "tight"
-                                                  },
-                                                  {
-                                                      "id":  "passage-mirror-2",
-                                                      "position":  "middle, outside the safe centerline",
-                                                      "orientation":  "misaligned",
-                                                      "positionTolerance":  "tight",
-                                                      "orientationTolerance":  "tight"
-                                                  },
-                                                  {
-                                                      "id":  "passage-mirror-3",
-                                                      "position":  "exit, outside the safe centerline",
-                                                      "orientation":  "misaligned",
-                                                      "positionTolerance":  "tight",
-                                                      "orientationTolerance":  "tight"
-                                                  }
-                                              ],
-                           "destinationIndicator":  {
-                                                        "position":  "beyond the narrow passage",
-                                                        "state":  "unlit"
-                                                    },
-                           "lightPath":  "broken"
-                       },
-        "interactionRules":  [
-                                 "The safe passage is the narrow gap between the cloud shoals and shifts as they drift.",
-                                 "Each mirror must be positioned inside the current passage boundaries and centered within the tight safe tolerance.",
-                                 "Each mirror must also be angled precisely so the light reaches the next mirror and then the destination indicator.",
-                                 "The route can only be confirmed while all mirrors remain inside the passage and the sightline is continuous."
-                             ],
-        "controls":  [
-                         {
-                             "action":  "observe_shoals",
-                             "effect":  "Track both shoals and see how their movement shifts the safe passage."
-                         },
-                         {
-                             "action":  "wait",
-                             "effect":  "Observe the next part of the shoal movement cycle."
-                         },
-                         {
-                             "action":  "select_mirror",
-                             "effect":  "Choose one of the three passage mirrors to adjust."
-                         },
-                         {
-                             "action":  "adjust_mirror_position_left",
-                             "effect":  "Nudge the selected mirror left toward the current safe centerline."
-                         },
-                         {
-                             "action":  "adjust_mirror_position_right",
-                             "effect":  "Nudge the selected mirror right toward the current safe centerline."
-                         },
-                         {
-                             "action":  "rotate_clockwise",
-                             "effect":  "Rotate the selected mirror clockwise by a small adjustment."
-                         },
-                         {
-                             "action":  "rotate_counterclockwise",
-                             "effect":  "Rotate the selected mirror counterclockwise by a small adjustment."
-                         },
-                         {
-                             "action":  "inspect_passage",
-                             "effect":  "Show passage boundaries, mirror placement, mirror angles, and where the light path stops."
-                         },
-                         {
-                             "action":  "confirm_safe_route",
-                             "effect":  "Confirm the route if the continuous sightline and all mirror positions are safe."
-                         }
-                     ],
-        "tutorial":  [
-                         {
-                             "id":  "read-moving-boundaries",
-                             "instruction":  "Observe both cloud shoals and watch the narrow passage shift between them. Use the passage markers to identify its current safe centerline.",
-                             "completeWhen":  "The player identifies the current passage boundaries and centerline."
-                         },
-                         {
-                             "id":  "position-entrance-mirror",
-                             "instruction":  "Nudge the entrance mirror into the narrow safe passage, then make small angle adjustments until its reflection reaches the middle mirror.",
-                             "target":  "passage-mirror-1",
-                             "completeWhen":  "The entrance mirror is within the safe position tolerance and reflects toward the middle mirror."
-                         },
-                         {
-                             "id":  "position-middle-mirror",
-                             "instruction":  "Track the shifting passage and carefully position the middle mirror inside its current boundaries. Align its reflection with the exit mirror.",
-                             "target":  "passage-mirror-2",
-                             "completeWhen":  "The middle mirror is safely positioned and reflects toward the exit mirror."
-                         },
-                         {
-                             "id":  "position-exit-mirror",
-                             "instruction":  "Position the exit mirror within the safe passage and adjust its angle to reach the destination indicator.",
-                             "target":  "passage-mirror-3",
-                             "completeWhen":  "The exit mirror is safely positioned and lights the destination indicator."
-                         },
-                         {
-                             "id":  "confirm-narrow-route",
-                             "instruction":  "Inspect the full passage. Make any final precise corrections, then confirm the route while all mirrors are inside the moving safe boundaries.",
-                             "completeWhen":  "A continuous sightline reaches the destination and all mirrors remain safely positioned."
-                         }
-                     ],
-        "successCriteria":  [
-                                "All three mirrors are centered inside the current narrow passage boundaries.",
-                                "All mirror angles are within the tight alignment tolerance.",
-                                "The light path is continuous from the entrance through the middle and exit mirrors to the destination.",
-                                "The player confirms the route before the moving shoals shift any mirror outside the safe passage."
-                            ],
-        "failureAndRecovery":  {
-                                   "shoalShiftsPassage":  "Keep the route unconfirmed and show which mirror is outside the updated passage. Let the player reposition it.",
-                                   "mirrorOutsideSafeBoundary":  "Mark the unsafe mirror and allow precise left or right nudges back toward the passage centerline.",
-                                   "brokenSightline":  "Identify the mirror where the reflection misses and let the player adjust its position or angle.",
-                                   "overshotPositionOrAngle":  "Allow small adjustments in either direction without resetting the other mirrors."
-                               },
-        "completion":  {
-                           "route":  "confirmed_safe",
-                           "lightPath":  "continuous",
-                           "mirrorsWithinPassage":  true,
-                           "nextLevel":  "phase8"
-                       }
-    },
-    {
-        "id":  "phase8-unstable-tether",
-        "title":  "Unstable Tether",
-        "difficulty":  "intermediate",
-        "summary":  "Compensate for an unstable winch cable that shifts the sextant, making careful positioning and mirror alignment essential.",
-        "learningObjectives":  [
-                                   "Observe how an unstable tether causes the sextant to drift.",
-                                   "Use small pull and release corrections instead of long winch movements.",
-                                   "Hold the winch and wait for the sextant to settle before aligning mirrors.",
-                                   "Maintain a continuous sightline while correcting for tether movement."
-                               ],
-        "startState":  {
-                           "route":  "uncharted",
-                           "winch":  {
-                                         "state":  "stopped",
-                                         "cableAttached":  true
-                                     },
-                           "tether":  {
-                                          "condition":  "unstable",
-                                          "length":  "medium",
-                                          "tension":  "fluctuating",
-                                          "effect":  "Gradual cable shifts nudge the sextant away from its last position."
-                                      },
-                           "sextant":  {
-                                           "position":  "near the survey mark",
-                                           "movement":  "slow drift",
-                                           "stability":  "unstable"
-                                       },
-                           "surveyMark":  "center of the alignment station",
-                           "horizonMirrors":  [
-                                                  {
-                                                      "id":  "tether-mirror-1",
-                                                      "position":  "entrance",
-                                                      "orientation":  "misaligned"
-                                                  },
-                                                  {
-                                                      "id":  "tether-mirror-2",
-                                                      "position":  "middle",
-                                                      "orientation":  "misaligned"
-                                                  },
-                                                  {
-                                                      "id":  "tether-mirror-3",
-                                                      "position":  "exit",
-                                                      "orientation":  "misaligned"
-                                                  }
-                                              ],
-                           "destinationIndicator":  {
-                                                        "state":  "unlit"
-                                                    },
-                           "lightPath":  "broken"
-                       },
-        "interactionRules":  [
-                                 "The unstable tether can shift the sextant position even when the winch is stopped.",
-                                 "Short pull or release inputs make smaller position corrections; long inputs risk overshooting the survey mark.",
-                                 "The sextant must be held until its drift settles before mirror alignment can be confirmed.",
-                                 "If the tether shifts the sextant during alignment, the sightline must be inspected and corrected again."
-                             ],
-        "controls":  [
-                         {
-                             "action":  "observe_tether",
-                             "effect":  "Show tether tension and the direction the sextant is drifting."
-                         },
-                         {
-                             "action":  "pull_tether",
-                             "effect":  "Make a brief pull to shorten the tether and nudge the sextant toward the winch."
-                         },
-                         {
-                             "action":  "release_tether",
-                             "effect":  "Make a brief release to lengthen the tether and nudge the sextant away from the winch."
-                         },
-                         {
-                             "action":  "hold_winch",
-                             "effect":  "Stop winch movement and damp the tether until the sextant settles."
-                         },
-                         {
-                             "action":  "select_mirror",
-                             "effect":  "Choose one of the three horizon mirrors to adjust."
-                         },
-                         {
-                             "action":  "rotate_clockwise",
-                             "effect":  "Make a small clockwise adjustment to the selected mirror."
-                         },
-                         {
-                             "action":  "rotate_counterclockwise",
-                             "effect":  "Make a small counterclockwise adjustment to the selected mirror."
-                         },
-                         {
-                             "action":  "inspect_alignment",
-                             "effect":  "Show sextant drift, tether tension, mirror alignment, and where the light path stops."
-                         },
-                         {
-                             "action":  "confirm_route",
-                             "effect":  "Confirm the route when the sextant is settled and the sightline reaches the destination."
-                         }
-                     ],
-        "tutorial":  [
-                         {
-                             "id":  "observe-tether-drift",
-                             "instruction":  "Observe the cable and sextant before adjusting anything. Note the direction the sextant is drifting relative to the survey mark.",
-                             "completeWhen":  "The player observes the tether and identifies the sextant drift direction."
-                         },
-                         {
-                             "id":  "make-small-winch-corrections",
-                             "instruction":  "Use brief pull or release inputs to nudge the sextant toward the survey mark. Inspect after each adjustment instead of holding the winch continuously.",
-                             "target":  "survey mark",
-                             "completeWhen":  "The sextant is centered near the survey mark without overshooting."
-                         },
-                         {
-                             "id":  "steady-the-sextant",
-                             "instruction":  "Hold the winch and wait while the tether tension settles. Do not begin precise alignment while the sextant is still drifting.",
-                             "completeWhen":  "The sextant remains steady at the survey mark."
-                         },
-                         {
-                             "id":  "align-mirrors-carefully",
-                             "instruction":  "Align the entrance, middle, and exit mirrors with small angle adjustments. Reinspect the path if the tether shifts the sextant.",
-                             "target":  "tether-mirror-1,tether-mirror-2,tether-mirror-3",
-                             "completeWhen":  "All three mirrors form a continuous sightline while the sextant is steady."
-                         },
-                         {
-                             "id":  "confirm-stable-route",
-                             "instruction":  "Check the tether and full sightline one final time. Confirm the route only while the sextant remains settled.",
-                             "completeWhen":  "The route is confirmed with a steady sextant and continuous light path."
-                         }
-                     ],
-        "successCriteria":  [
-                                "The player observes the tether and makes small pull or release corrections toward the survey mark.",
-                                "The sextant is held steady and no longer drifts during mirror alignment.",
-                                "All three horizon mirrors form a continuous sightline to the destination.",
-                                "The player confirms the route while the sextant is settled."
-                            ],
-        "failureAndRecovery":  {
-                                   "sextantDriftsFromMark":  "Show the direction of drift and allow another brief pull or release correction.",
-                                   "winchInputOvershoots":  "Allow the player to reverse direction with a short correction instead of resetting the level.",
-                                   "alignmentAttemptedWhileMoving":  "Do not confirm alignment; prompt the player to hold the winch until the sextant settles.",
-                                   "sightlineBreaksAfterShift":  "Identify the mirror where the path breaks and allow it to be realigned after the sextant is steady."
-                               },
-        "completion":  {
-                           "route":  "confirmed",
-                           "sextantStability":  "steady",
-                           "lightPath":  "continuous",
-                           "nextLevel":  "phase9"
-                       }
-    },
-    {
-        "id":  "phase9-drifting-fog",
-        "title":  "Drifting Fog",
-        "difficulty":  "intermediate",
-        "summary":  "Complete the mirror alignment and confirm the route before drifting fog obscures the distant target.",
-        "learningObjectives":  [
-                                   "Monitor visibility as fog gradually drifts across the route.",
-                                   "Align the mirrors accurately while keeping the distant target in sight.",
-                                   "Complete and confirm the route before visibility reaches the limited threshold."
-                               ],
-        "startState":  {
-                           "route":  "uncharted",
-                           "fog":  {
-                                       "density":  "clear",
-                                       "movement":  "slow drift toward the navigation channel",
-                                       "visibilityProgression":  [
-                                                                     "clear",
-                                                                     "hazy",
-                                                                     "limited"
-                                                                 ],
-                                       "progression":  "gradual and continuous",
-                                       "targetVisibilityThreshold":  "limited"
-                                   },
-                           "horizonMirrors":  [
-                                                  {
-                                                      "id":  "fog-mirror-1",
-                                                      "position":  "entrance",
-                                                      "orientation":  "misaligned"
-                                                  },
-                                                  {
-                                                      "id":  "fog-mirror-2",
-                                                      "position":  "middle",
-                                                      "orientation":  "misaligned"
-                                                  },
-                                                  {
-                                                      "id":  "fog-mirror-3",
-                                                      "position":  "exit",
-                                                      "orientation":  "misaligned"
-                                                  }
-                                              ],
-                           "targetIndicator":  {
-                                                   "position":  "distant beyond the exit mirror",
-                                                   "visibility":  "visible",
-                                                   "state":  "unlit"
-                                               },
-                           "lightPath":  "broken"
-                       },
-        "interactionRules":  [
-                                 "Fog gradually thickens throughout the attempt and does not pause while the player adjusts mirrors.",
-                                 "The distant target remains visible while visibility is clear or hazy, but cannot be reliably sighted once visibility reaches limited.",
-                                 "The route can only be confirmed when the mirror path is continuous and the target indicator is still visible.",
-                                 "If visibility becomes limited before confirmation, the attempt must be retried after visibility clears."
-                             ],
-        "controls":  [
-                         {
-                             "action":  "check_visibility",
-                             "effect":  "Show current fog density and whether the distant target remains clearly visible."
-                         },
-                         {
-                             "action":  "select_mirror",
-                             "effect":  "Choose one of the three horizon mirrors to adjust."
-                         },
-                         {
-                             "action":  "rotate_clockwise",
-                             "effect":  "Rotate the selected mirror clockwise by a small adjustment."
-                         },
-                         {
-                             "action":  "rotate_counterclockwise",
-                             "effect":  "Rotate the selected mirror counterclockwise by a small adjustment."
-                         },
-                         {
-                             "action":  "inspect_light_path",
-                             "effect":  "Show mirror alignment, the continuous light path, and the target\u0027s current visibility."
-                         },
-                         {
-                             "action":  "confirm_route",
-                             "effect":  "Confirm the route if the target is visible and the mirror path is continuous."
-                         }
-                     ],
-        "tutorial":  [
-                         {
-                             "id":  "check-clear-visibility",
-                             "instruction":  "Check the fog and locate the distant target indicator while visibility is clear.",
-                             "completeWhen":  "The player identifies the target while visibility is clear."
-                         },
-                         {
-                             "id":  "align-first-mirror",
-                             "instruction":  "Select the entrance mirror and make small adjustments to direct the beam toward the middle mirror.",
-                             "target":  "fog-mirror-1",
-                             "completeWhen":  "The entrance mirror directs light toward the middle mirror."
-                         },
-                         {
-                             "id":  "align-remaining-mirrors",
-                             "instruction":  "Align the middle and exit mirrors to carry the light path to the distant target. Check visibility as the fog drifts in.",
-                             "target":  "fog-mirror-2,fog-mirror-3",
-                             "completeWhen":  "All three mirrors form a continuous path and the target remains visible."
-                         },
-                         {
-                             "id":  "confirm-before-fog",
-                             "instruction":  "When the target is lit and still visible, confirm the route before visibility reaches limited.",
-                             "completeWhen":  "The route is confirmed while visibility is clear or hazy."
-                         }
-                     ],
-        "successCriteria":  [
-                                "All three mirrors are aligned into a continuous light path.",
-                                "The path reaches and lights the distant target indicator.",
-                                "The player confirms the route before visibility reaches limited."
-                            ],
-        "failureAndRecovery":  {
-                                   "visibilityBecomesLimited":  "Do not confirm the route. Reset the fog to clear for a new attempt and preserve the mirror orientations already achieved.",
-                                   "targetLostInFog":  "Show that the target is no longer visible and let the player retry when visibility clears.",
-                                   "brokenLightPath":  "Identify the mirror where the beam stops so the player can correct it while the target remains visible."
-                               },
-        "completion":  {
-                           "route":  "confirmed",
-                           "targetIndicator":  "lit_and_visible",
-                           "visibilityAtConfirmation":  "clear_or_hazy",
-                           "lightPath":  "continuous",
-                           "nextLevel":  "phase10"
-                       }
-    },
-    {
-        "id":  "phase10-double-mirror-challenge",
-        "title":  "Double Mirror Challenge",
-        "difficulty":  "intermediate",
-        "summary":  "Align two connected mirror systems so a continuous light path reveals the final safe route.",
-        "learningObjectives":  [
-                                   "Distinguish between two independently adjustable mirror systems.",
-                                   "Align the first system to carry light from the source to the relay.",
-                                   "Align the second system to continue the light path from the relay to the destination.",
-                                   "Verify both systems together before revealing the final safe route."
-                               ],
-        "startState":  {
-                           "safeRoute":  "hidden",
-                           "lightSource":  {
-                                               "position":  "starting platform",
-                                               "state":  "on"
-                                           },
-                           "mirrorSystems":  [
-                                                 {
-                                                     "id":  "mirror-system-1",
-                                                     "role":  "connect the light source to the relay",
-                                                     "mirrors":  [
-                                                                     {
-                                                                         "id":  "system-1-mirror-1",
-                                                                         "position":  "source side",
-                                                                         "orientation":  "misaligned"
-                                                                     },
-                                                                     {
-                                                                         "id":  "system-1-mirror-2",
-                                                                         "position":  "relay side",
-                                                                         "orientation":  "misaligned"
-                                                                     }
-                                                                 ],
-                                                     "lightPath":  "broken"
-                                                 },
-                                                 {
-                                                     "id":  "mirror-system-2",
-                                                     "role":  "connect the relay to the destination",
-                                                     "mirrors":  [
-                                                                     {
-                                                                         "id":  "system-2-mirror-1",
-                                                                         "position":  "relay side",
-                                                                         "orientation":  "misaligned"
-                                                                     },
-                                                                     {
-                                                                         "id":  "system-2-mirror-2",
-                                                                         "position":  "destination side",
-                                                                         "orientation":  "misaligned"
-                                                                     }
-                                                                 ],
-                                                     "lightPath":  "broken"
-                                                 }
-                                             ],
-                           "relayBeacon":  {
-                                               "state":  "unlit"
-                                           },
-                           "destinationIndicator":  {
-                                                        "state":  "unlit"
-                                                    },
-                           "combinedLightPath":  "broken"
-                       },
-        "interactionRules":  [
-                                 "Each mirror system can be selected and aligned independently.",
-                                 "Mirror system 1 must carry light from the source through its pair of mirrors to the relay beacon.",
-                                 "Mirror system 2 must continue light from the relay through its pair of mirrors to the destination indicator.",
-                                 "The final safe route remains hidden until both systems are aligned and form one continuous light path."
-                             ],
-        "controls":  [
-                         {
-                             "action":  "select_mirror_system",
-                             "effect":  "Choose mirror-system-1 or mirror-system-2 for adjustment."
-                         },
-                         {
-                             "action":  "select_mirror",
-                             "effect":  "Choose one mirror in the selected system."
-                         },
-                         {
-                             "action":  "rotate_clockwise",
-                             "effect":  "Rotate the selected mirror clockwise by a small adjustment."
-                         },
-                         {
-                             "action":  "rotate_counterclockwise",
-                             "effect":  "Rotate the selected mirror counterclockwise by a small adjustment."
-                         },
-                         {
-                             "action":  "inspect_route",
-                             "effect":  "Show each system\u0027s alignment, the relay state, the destination indicator, and where the combined path stops."
-                         },
-                         {
-                             "action":  "reveal_safe_route",
-                             "effect":  "Reveal the route when both systems connect the source to the destination through the relay."
-                         }
-                     ],
-        "tutorial":  [
-                         {
-                             "id":  "inspect-two-systems",
-                             "instruction":  "Inspect the route and identify which mirror pair belongs to the source-to-relay section and which belongs to the relay-to-destination section.",
-                             "completeWhen":  "The player identifies both mirror systems and their route roles."
-                         },
-                         {
-                             "id":  "align-source-to-relay",
-                             "instruction":  "Select mirror system 1 and adjust its two mirrors until the source lights the relay beacon.",
-                             "target":  "mirror-system-1",
-                             "completeWhen":  "A continuous light path reaches the relay through both mirrors in system 1."
-                         },
-                         {
-                             "id":  "align-relay-to-destination",
-                             "instruction":  "Select mirror system 2 and align its two mirrors so light continues from the relay to the destination indicator.",
-                             "target":  "mirror-system-2",
-                             "completeWhen":  "A continuous light path reaches the destination through both mirrors in system 2."
-                         },
-                         {
-                             "id":  "verify-connected-path",
-                             "instruction":  "Inspect both mirror systems together. Correct any break before revealing the final route.",
-                             "completeWhen":  "The source, relay, and destination form one continuous light path."
-                         },
-                         {
-                             "id":  "reveal-final-safe-route",
-                             "instruction":  "When both systems are aligned and the destination indicator is lit, reveal the final safe route.",
-                             "completeWhen":  "The final safe route is revealed."
-                         }
-                     ],
-        "successCriteria":  [
-                                "Both mirrors in system 1 direct light from the source to the relay beacon.",
-                                "Both mirrors in system 2 continue light from the relay to the destination indicator.",
-                                "The relay beacon and destination indicator are lit by one continuous path.",
-                                "The player reveals the final safe route only after both systems are aligned."
-                            ],
-        "failureAndRecovery":  {
-                                   "brokenFirstSystem":  "Identify the mirror that breaks the source-to-relay path and allow system 1 to be adjusted without resetting system 2.",
-                                   "brokenSecondSystem":  "Identify the mirror that breaks the relay-to-destination path and allow system 2 to be adjusted without resetting system 1.",
-                                   "wrongSystemSelected":  "Show the selected mirror system and let the player switch before making further adjustments.",
-                                   "routeRevealAttemptedEarly":  "Keep the safe route hidden and indicate which mirror system still needs alignment."
-                               },
-        "completion":  {
-                           "safeRoute":  "revealed",
-                           "combinedLightPath":  "continuous",
-                           "relayBeacon":  "lit",
-                           "destinationIndicator":  "lit",
-                           "nextLevel":  "complete"
-                       }
+      id: "vanishing-channel",
+      title: "The Vanishing Channel",
+      skill: "ADVANCED",
+      summary: "Navigate by mirror signals as fast shoals, drifting fog, and an unstable tether close in around the route.",
+      brief: "The fog hides distant marks and the shoals are quick. Use the pulse from the last locked mirror to predict where to sail next. Keep tether tension in the green; only a steady line can lock a node.",
+      objectives: ["Read the visible mirror signal and predict shoal movement.", "Keep the unstable tether in the safe tension band.", "Lock all three nodes and reach the harbor before visibility closes."],
+      mode: "combined",
+      fog: true,
+      fogLimit: 110,
+      speed: 148,
+      start: { x: 82, y: 252 },
+      nodes: [
+        { x: 235, y: 143, name: "Fog bell" },
+        { x: 482, y: 345, name: "Hidden relay" },
+        { x: 728, y: 148, name: "Outer light" }
+      ],
+      dock: { x: 878, y: 341, name: "Safe harbor" },
+      shoals: [
+        { x: 308, y: 240, r: 59, vx: 150, vy: 52, phase: 0.7 },
+        { x: 572, y: 260, r: 65, vx: -142, vy: -56, phase: 2.4 },
+        { x: 782, y: 252, r: 53, vx: 126, vy: -45, phase: 4.1 }
+      ]
     }
-];
-
-const PROGRESS_KEY = "harpoon-sextant-progress-v1";
-const elements = {};
-const state = {
-  levels: [],
-  activeLevel: null,
-  activeLevelIndex: 0,
-  completedSteps: loadProgress(),
-  mirrorState: {},
-  selectedMirrorId: null,
-  selectedSystemId: null,
-  winchPosition: 0,
-  winchHeld: false,
-  heldAssemblies: {},
-  routeConfirmed: false,
-  actionLog: [],
-  levelStartedAt: Date.now(),
-  fogTimer: null
-};
-
-document.addEventListener("DOMContentLoaded", initialize);
-
-function initialize() {
-  cacheElements();
-  bindStaticEvents();
-
-  if (!Array.isArray(PHASE_DATA) || PHASE_DATA.length !== 10) {
-    showError("The embedded phase data is incomplete. Check the phase definitions in game.js.");
-    return;
-  }
-
-  state.levels = PHASE_DATA;
-  renderNavigation();
-  openLevel(0);
-  elements.restartButton.disabled = false;
-}
-
-function cacheElements() {
-  const ids = [
-    "phase-list",
-    "breadcrumb-phase",
-    "restart-button",
-    "app-error",
-    "level-difficulty",
-    "level-title",
-    "level-summary",
-    "sea-scene",
-    "route-status",
-    "scene-phase-label",
-    "scene-nodes",
-    "scene-mirrors",
-    "shoal-layer",
-    "fog-layer",
-    "light-beam",
-    "sextant-readout",
-    "mirror-readout",
-    "visibility-readout",
-    "objective-count",
-    "objective-list",
-    "checkpoint-progress",
-    "tutorial-list",
-    "completion-banner",
-    "control-list",
-    "system-status",
-    "activity-log"
   ];
 
-  for (const id of ids) {
-    elements[id.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase())] = document.getElementById(id);
-  }
-}
-
-function bindStaticEvents() {
-  elements.restartButton.addEventListener("click", resetCurrentLevelProgress);
-}
-
-function renderNavigation() {
-  elements.phaseList.innerHTML = state.levels.map((level, index) => {
-    const complete = isLevelComplete(level);
-    return `
-      <button class="phase-link${complete ? " is-complete" : ""}" type="button" data-level-index="${index}" aria-current="${index === state.activeLevelIndex ? "page" : "false"}">
-        <span class="phase-marker" aria-hidden="true">&bull;</span>
-        <span class="phase-name">${escapeHtml(level.title)}</span>
-        <span class="phase-check" aria-hidden="true">${complete ? "&#10003;" : ""}</span>
-      </button>`;
-  }).join("");
-
-  elements.phaseList.querySelectorAll("[data-level-index]").forEach((button) => {
-    button.addEventListener("click", () => openLevel(Number(button.dataset.levelIndex)));
-  });
-}
-
-function openLevel(index) {
-  if (index < 0 || index >= state.levels.length) return;
-
-  if (state.fogTimer) {
-    window.clearInterval(state.fogTimer);
-    state.fogTimer = null;
-  }
-
-  state.activeLevelIndex = index;
-  state.activeLevel = state.levels[index];
-  state.mirrorState = {};
-  state.actionLog = [];
-  state.winchPosition = 0;
-  state.winchHeld = false;
-  state.levelStartedAt = Date.now();
-
-  const mirrors = getMirrors(state.activeLevel);
-  state.selectedMirrorId = mirrors.length ? mirrors[0].id : null;
-  state.selectedSystemId = mirrors.length ? mirrors[0].systemId || null : null;
-  state.heldAssemblies = {};
-  state.routeConfirmed = false;
-
-  elements.appError.hidden = true;
-  renderNavigation();
-  renderLevel();
-  if (state.activeLevel.id === "phase9-drifting-fog") {
-    state.fogTimer = window.setInterval(updateLiveStatus, 1000);
-  }
-}
-
-function renderLevel() {
-  const level = state.activeLevel;
-  if (!level) return;
-
-  elements.breadcrumbPhase.textContent = level.title.toUpperCase();
-  elements.levelDifficulty.textContent = level.difficulty || "TRAINING";
-  elements.levelTitle.textContent = level.title;
-  elements.levelSummary.textContent = level.summary;
-  elements.scenePhaseLabel.textContent = level.title.toUpperCase();
-  elements.objectiveCount.textContent = `${level.learningObjectives.length} OBJECTIVES`;
-
-  renderObjectives();
-  renderTutorial();
-  renderControls();
-  renderScene();
-  renderActivityLog();
-  updateLiveStatus();
-}
-
-function renderObjectives() {
-  elements.objectiveList.innerHTML = state.activeLevel.learningObjectives.map((objective) =>
-    `<li>${escapeHtml(objective)}</li>`
-  ).join("");
-}
-
-function renderTutorial() {
-  const level = state.activeLevel;
-  const completed = getCompletedSteps(level);
-  elements.tutorialList.innerHTML = level.tutorial.map((step, index) => {
-    const isComplete = completed.has(index);
-    return `
-      <article class="tutorial-step${isComplete ? " is-complete" : ""}">
-        <span class="step-number">${isComplete ? "&#10003;" : String(index + 1).padStart(2, "0")}</span>
-        <div class="step-copy">
-          <h3>${escapeHtml(step.id.replace(/-/g, " "))}</h3>
-          <p>${escapeHtml(step.instruction)}</p>
-          ${step.target ? `<span class="step-target">TARGET &middot; ${escapeHtml(step.target)}</span>` : ""}
-        </div>
-        <button class="step-toggle" type="button" data-step-index="${index}" aria-pressed="${isComplete}">
-          ${isComplete ? "LOGGED" : "LOG STEP"}
-        </button>
-      </article>`;
-  }).join("");
-
-  elements.tutorialList.querySelectorAll("[data-step-index]").forEach((button) => {
-    button.addEventListener("click", () => toggleTutorialStep(Number(button.dataset.stepIndex)));
+  LEVELS[1].mirrors.forEach((mirror, index) => {
+    const target = LEVELS[1].nodes[index];
+    mirror.targetAngle = Math.atan2(target.y - mirror.y, target.x - mirror.x) * 180 / Math.PI;
+    mirror.initialAngle = mirror.angle;
   });
 
-  elements.checkpointProgress.textContent = `${completed.size} / ${level.tutorial.length} COMPLETE`;
-  elements.completionBanner.hidden = completed.size !== level.tutorial.length;
-}
+  const canvas = document.getElementById("sea-canvas");
+  const ctx = canvas.getContext("2d");
+  const $ = (id) => document.getElementById(id);
+  const ui = {
+    levelTitle: $("level-title"),
+    routeState: $("route-state"),
+    overlay: $("overlay"),
+    overlayTitle: $("overlay-title"),
+    overlayCopy: $("overlay-copy"),
+    startButton: $("start-button"),
+    statusLabel: $("status-label"),
+    hudPosition: $("hud-position"),
+    tensionMeter: $("tension-meter"),
+    tensionValue: $("tension-value"),
+    visibilityValue: $("visibility-value"),
+    signalValue: $("signal-value"),
+    missionHeading: $("mission-heading"),
+    missionTag: $("mission-tag"),
+    missionDescription: $("mission-description"),
+    objectiveList: $("objective-list"),
+    feedback: $("feedback"),
+    levelList: $("level-list"),
+    routeSteps: $("route-steps"),
+    activityLog: $("activity-log"),
+    restartButton: $("restart-button"),
+    payoutButton: $("payout-button"),
+    reelButton: $("reel-button"),
+    rotateLeftButton: $("align-left-button"),
+    rotateRightButton: $("align-right-button"),
+    mobileInteract: $("mobile-interact")
+  };
 
-function renderControls() {
-  const controls = state.activeLevel.controls || [];
-  elements.controlList.innerHTML = controls.map((control) => `
-    <button class="control-button" type="button" data-action="${escapeHtml(control.action)}" title="${escapeHtml(control.effect)}">
-      <span class="control-copy">
-        <strong>${escapeHtml(control.action.replace(/_/g, " ").toUpperCase())}</strong>
-        <small>${escapeHtml(control.effect)}</small>
-      </span>
-      <span class="control-key" aria-hidden="true">APPLY</span>
-    </button>`).join("");
+  const game = {
+    levelIndex: 0,
+    level: LEVELS[0],
+    status: "ready",
+    player: { x: LEVELS[0].start.x, y: LEVELS[0].start.y, vx: 0, vy: 0 },
+    shoals: [],
+    nodeIndex: 0,
+    tension: 50,
+    selectedMirror: 0,
+    time: 0,
+    fogTime: 0,
+    lastFrame: 0,
+    lastDrift: 0,
+    hitCount: 0,
+    hitCooldown: 0,
+    lastStable: null,
+    tensionAdjusted: false,
+    keys: new Set(),
+    log: [],
+    toastTimer: 0,
+    saved: loadSaved()
+  };
 
-  elements.controlList.querySelectorAll("[data-action]").forEach((button) => {
-    button.addEventListener("click", () => performAction(button.dataset.action));
-  });
-}
+  function loadSaved() {
+    try {
+      const value = JSON.parse(localStorage.getItem(SAVE_KEY) || "{}");
+      return value && typeof value === "object" ? value : {};
+    } catch (error) {
+      console.warn("Could not read saved voyage progress.", error);
+      return {};
+    }
+  }
 
-function renderScene() {
-  const level = state.activeLevel;
-  const mirrors = getMirrors(level);
-  const shoals = getShoals(level);
-  const alignedCount = mirrors.filter((mirror) => getMirrorState(mirror.id).aligned).length;
-  const completePath = mirrors.length > 0 && alignedCount === mirrors.length;
-  const hasRelay = Boolean(level.startState.relayBeacon || level.startState.mirrorSystems || level.startState.sextantAssemblies);
-  const targetText = getTargetLabel(level);
+  function saveProgress() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(game.saved));
+    } catch (error) {
+      console.warn("Could not save voyage progress.", error);
+      showToast("Progress could not be saved in this browser.");
+    }
+  }
 
-  elements.sceneNodes.innerHTML = `
-    <div class="scene-node source"><span class="node-light"></span><span class="node-label">LIGHT SOURCE</span></div>
-    ${hasRelay ? `<div class="scene-node relay"><span class="node-light${completePath ? " is-lit" : ""}"></span><span class="node-label">RELAY</span></div>` : ""}
-    <div class="scene-node target"><span class="node-light${completePath ? " is-lit" : ""}"></span><span class="node-label">${escapeHtml(targetText)}</span></div>`;
+  function init() {
+    renderLevelPicker();
+    attachEvents();
+    resizeCanvas();
+    selectLevel(0);
+    requestAnimationFrame(frame);
+  }
 
-  elements.shoalLayer.innerHTML = shoals.map((shoal, index) =>
-    `<span class="shoal-cloud${index % 2 ? " is-right" : ""}" style="left:${index % 2 ? 72 : 17}%" title="${escapeHtml(shoal.id)}"></span>`
-  ).join("");
+  function attachEvents() {
+    window.addEventListener("resize", resizeCanvas);
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", () => game.keys.clear());
+    ui.startButton.addEventListener("click", startVoyage);
+    ui.restartButton.addEventListener("click", () => selectLevel(game.levelIndex, true));
+    ui.payoutButton.addEventListener("click", () => adjustTension(-9, "Cable paid out."));
+    ui.reelButton.addEventListener("click", () => adjustTension(9, "Cable reeled in."));
+    ui.rotateLeftButton.addEventListener("click", () => rotateMirror(-5));
+    ui.rotateRightButton.addEventListener("click", () => rotateMirror(5));
+    ui.mobileInteract.addEventListener("click", interact);
+    canvas.addEventListener("pointerdown", onCanvasPointer);
 
-  elements.sceneMirrors.innerHTML = mirrors.map((mirror, index) => {
-    const mirrorState = getMirrorState(mirror.id);
-    const basePosition = mirrors.length === 1 ? 50 : 13 + index * (74 / (mirrors.length - 1));
-    const left = Math.max(5, Math.min(95, basePosition + mirrorState.offset * 2));
-    const selected = mirror.id === state.selectedMirrorId;
-    return `
-      <div class="scene-mirror-wrap" style="left:${left}%">
-        <button class="scene-mirror${selected ? " is-selected" : ""}${mirrorState.aligned ? " is-aligned" : ""}" type="button" data-mirror-id="${escapeHtml(mirror.id)}" style="--mirror-rotation:${mirrorState.rotation}deg" aria-label="Select ${escapeHtml(mirror.id)}${mirrorState.aligned ? ", aligned" : ""}" aria-pressed="${selected}">
-          <span class="sr-only">${escapeHtml(mirror.id)}</span>
-        </button>
-        <span class="mirror-label">${escapeHtml(mirror.id.replace(/-/g, " "))}</span>
-        <button class="mirror-alignment-toggle" type="button" data-align-id="${escapeHtml(mirror.id)}" aria-pressed="${mirrorState.aligned}">
-          ${mirrorState.aligned ? "ALIGNED" : "MARK ALIGNED"}
-        </button>
-      </div>`;
-  }).join("");
-
-  elements.sceneMirrors.querySelectorAll("[data-mirror-id]").forEach((button) => {
-    button.addEventListener("click", () => {
-      state.selectedMirrorId = button.dataset.mirrorId;
-      const selected = mirrors.find((mirror) => mirror.id === state.selectedMirrorId);
-      state.selectedSystemId = selected ? selected.systemId || null : null;
-      logAction(`Selected ${state.selectedMirrorId}.`);
-      renderScene();
-      updateLiveStatus();
+    document.querySelectorAll("[data-move]").forEach((button) => {
+      const key = button.dataset.move;
+      button.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        game.keys.add(key);
+        button.setPointerCapture(event.pointerId);
+      });
+      const release = () => game.keys.delete(key);
+      button.addEventListener("pointerup", release);
+      button.addEventListener("pointercancel", release);
+      button.addEventListener("lostpointercapture", release);
     });
-  });
-
-  elements.sceneMirrors.querySelectorAll("[data-align-id]").forEach((button) => {
-    button.addEventListener("click", () => toggleMirrorAlignment(button.dataset.alignId));
-  });
-
-  elements.lightBeam.classList.toggle("is-active", completePath);
-  elements.mirrorReadout.textContent = `${alignedCount} / ${mirrors.length} ALIGNED`;
-  elements.seaScene.classList.toggle("has-fog", level.id === "phase9-drifting-fog");
-  updateFogVisual();
-}
-
-function renderActivityLog() {
-  if (!state.actionLog.length) {
-    elements.activityLog.innerHTML = '<li class="log-empty">Awaiting first command.</li>';
-    return;
   }
-  elements.activityLog.innerHTML = state.actionLog.map((entry) => `<li>${escapeHtml(entry)}</li>`).join("");
-}
 
-function renderSystemStatus(visibility, mirrors, shoals) {
-  const aligned = mirrors.filter((mirror) => getMirrorState(mirror.id).aligned).length;
-  const shoalStatus = shoals.length ? "DRIFTING" : "CLEAR";
-  const assemblies = state.activeLevel.startState.sextantAssemblies || [];
-  const heldCount = assemblies.filter((assembly) => state.heldAssemblies[assembly.id]).length;
-  const tetherStatus = assemblies.length
-    ? `${heldCount} / ${assemblies.length} STEADY`
-    : state.activeLevel.startState.tether
-    ? (state.winchHeld ? "STEADY" : state.activeLevel.startState.tether.condition === "unstable" ? "UNSTABLE" : "STANDING BY")
-    : state.activeLevel.startState.winch ? (state.winchHeld ? "STEADY" : "STANDING BY") : "NOT IN USE";
-  const rows = [
-    ["TETHER / WINCH", tetherStatus],
-    ["MIRROR ALIGNMENT", `${aligned} / ${mirrors.length}`],
-    ["CLOUD SHOALS", shoalStatus],
-    ["TARGET VISIBILITY", visibility.toUpperCase()]
-  ];
+  function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    ctx.setTransform(canvas.width / WIDTH, 0, 0, canvas.height / HEIGHT, 0, 0);
+    draw();
+  }
 
-  elements.systemStatus.innerHTML = rows.map(([label, value]) => {
-    const stateClass = value === "STEADY" || value === "CLEAR" || value === "VISIBLE" ? "is-good" :
-      value === "UNSTABLE" || value === "LIMITED" || value === "DRIFTING" ? "is-warning" : "";
-    return `<div class="system-row"><span>${escapeHtml(label)}</span><strong class="${stateClass}">${escapeHtml(value)}</strong></div>`;
-  }).join("");
-}
+  function renderLevelPicker() {
+    ui.levelList.innerHTML = LEVELS.map((level, index) => {
+      const complete = Boolean(game.saved[level.id]);
+      return `<button class="level-card" type="button" data-level="${index}" aria-pressed="false">
+        <span class="level-symbol" aria-hidden="true">${index === 0 ? "⌖" : index === 1 ? "⌁" : "✧"}</span>
+        <span class="level-copy"><strong>${escapeHTML(level.title)}</strong><small>${escapeHTML(level.skill)}</small></span>
+        <span class="level-check" aria-hidden="true">${complete ? "✓" : ""}</span>
+      </button>`;
+    }).join("");
 
-function updateLiveStatus() {
-  if (!state.activeLevel) return;
-  const level = state.activeLevel;
-  const visibility = getVisibility();
-  const mirrors = getMirrors(level);
-  const shoals = getShoals(level);
-  const aligned = mirrors.filter((mirror) => getMirrorState(mirror.id).aligned).length;
+    ui.levelList.querySelectorAll("[data-level]").forEach((button) => {
+      button.addEventListener("click", () => selectLevel(Number(button.dataset.level)));
+    });
+  }
 
-  elements.visibilityReadout.textContent = visibility.toUpperCase();
-  elements.visibilityReadout.classList.toggle("is-warning", visibility === "limited");
-  elements.sextantReadout.textContent = level.startState.sextant
-    ? state.winchHeld ? "STEADY AT MARK" : state.winchPosition === 0 ? "AT START MARK" : state.winchPosition > 0 ? "OUTBOUND" : "REELING IN"
-    : level.startState.sextantAssemblies ? `${level.startState.sextantAssemblies.length} SYSTEMS ACTIVE` : "STANDING BY";
-  elements.routeStatus.textContent = state.routeConfirmed ? "ROUTE CONFIRMED" : "TRAINING IN PROGRESS";
-  elements.routeStatus.classList.toggle("is-ready", state.routeConfirmed);
-  renderSystemStatus(visibility, mirrors, shoals);
-  updateFogVisual();
-}
+  function selectLevel(index, restart = false) {
+    if (!LEVELS[index]) return;
+    game.levelIndex = index;
+    game.level = LEVELS[index];
+    game.status = game.saved[game.level.id] && !restart ? "won" : "ready";
+    game.player = { ...game.level.start, vx: 0, vy: 0 };
+    game.shoals = game.level.shoals.map((shoal) => ({ ...shoal, originX: shoal.x, originY: shoal.y }));
+    game.nodeIndex = 0;
+    game.tension = 50;
+    game.selectedMirror = 0;
+    game.time = 0;
+    game.fogTime = 0;
+    game.lastDrift = 0;
+    game.hitCount = 0;
+    game.hitCooldown = 0;
+    game.lastStable = null;
+    game.tensionAdjusted = false;
+    game.keys.clear();
+    game.log = [];
+    game.level.mirrors?.forEach((mirror) => {
+      mirror.angle = mirror.initialAngle;
+      mirror.aligned = false;
+    });
 
-function updateFogVisual() {
-  const visibility = getVisibility();
-  elements.fogLayer.classList.toggle("is-hazy", visibility === "hazy");
-  elements.fogLayer.classList.toggle("is-limited", visibility === "limited");
-}
+    document.querySelectorAll(".level-card").forEach((button) => {
+      const active = Number(button.dataset.level) === index;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+    ui.levelTitle.textContent = game.level.title;
+    ui.missionHeading.textContent = game.level.title;
+    ui.missionTag.textContent = game.level.skill;
+    ui.missionDescription.textContent = game.level.brief;
+    ui.feedback.textContent = game.level.brief;
+    renderRouteSteps();
+    renderObjectives();
+    renderLog();
+    updateHUD();
 
-function getVisibility() {
-  if (!state.activeLevel || state.activeLevel.id !== "phase9-drifting-fog") return "clear";
-  const elapsedSeconds = (Date.now() - state.levelStartedAt) / 1000;
-  if (elapsedSeconds < 25) return "clear";
-  if (elapsedSeconds < 50) return "hazy";
-  return "limited";
-}
-
-function performAction(action) {
-  const mirrors = getMirrors(state.activeLevel);
-  const selectedMirror = mirrors.find((mirror) => mirror.id === state.selectedMirrorId);
-  const selectedState = selectedMirror ? getMirrorState(selectedMirror.id) : null;
-  let message = action.replace(/_/g, " ");
-
-  if (action === "select_mirror" && mirrors.length) {
-    const currentIndex = mirrors.findIndex((mirror) => mirror.id === state.selectedMirrorId);
-    const next = mirrors[(currentIndex + 1) % mirrors.length];
-    state.selectedMirrorId = next.id;
-    state.selectedSystemId = next.systemId || null;
-    message = `Selected ${next.id}.`;
-  } else if (action === "select_mirror_system" || action === "select_assembly") {
-    const systems = getMirrorSystems(state.activeLevel);
-    if (systems.length) {
-      const currentIndex = systems.findIndex((system) => system.id === state.selectedSystemId);
-      const next = systems[(currentIndex + 1) % systems.length];
-      state.selectedSystemId = next.id;
-      const nextMirror = mirrors.find((mirror) => mirror.systemId === next.id);
-      state.selectedMirrorId = nextMirror ? nextMirror.id : state.selectedMirrorId;
-      message = `Selected ${next.id}.`;
-    }
-  } else if (action === "rotate_clockwise" || action === "rotate_counterclockwise") {
-    if (selectedState) {
-      selectedState.rotation = (selectedState.rotation + (action === "rotate_clockwise" ? 15 : -15) + 360) % 360;
-      selectedState.aligned = false;
-      state.routeConfirmed = false;
-      message = `Rotated ${state.selectedMirrorId} to ${selectedState.rotation} degrees.`;
+    if (game.status === "won") {
+      showOverlay("VOYAGE COMPLETE", `You charted ${game.level.title.toLowerCase()}. Sail it again or choose another route.`, "SAIL AGAIN");
+      addLog("Safe route already charted. Replay any time.");
     } else {
-      message = "Select a mirror in the field view before rotating.";
+      showOverlay("READY TO CAST OFF?", game.level.brief, "BEGIN VOYAGE");
     }
-  } else if (action === "adjust_mirror_position_left" || action === "adjust_mirror_position_right") {
-    if (selectedState) {
-      selectedState.offset += action === "adjust_mirror_position_left" ? -1 : 1;
-      selectedState.aligned = false;
-      state.routeConfirmed = false;
-      message = `Nudged ${state.selectedMirrorId} ${action.endsWith("left") ? "left" : "right"}.`;
-    } else {
-      message = "Select a mirror in the field view before repositioning.";
-    }
-  } else if (action === "pull_tether" || action === "reel_in") {
-    state.winchPosition = Math.max(-2, state.winchPosition - 1);
-    state.winchHeld = false;
-    if (state.selectedSystemId) state.heldAssemblies[state.selectedSystemId] = false;
-    state.routeConfirmed = false;
-    message = "Pulled tether in; the sextant moved toward the platform.";
-  } else if (action === "release_tether" || action === "pay_out") {
-    state.winchPosition = Math.min(2, state.winchPosition + 1);
-    state.winchHeld = false;
-    if (state.selectedSystemId) state.heldAssemblies[state.selectedSystemId] = false;
-    state.routeConfirmed = false;
-    message = "Released tether; the sextant moved outward.";
-  } else if (action === "hold_winch" || action === "hold") {
-    if (state.selectedSystemId && getMirrorSystems(state.activeLevel).some((system) => system.id === state.selectedSystemId)) {
-      state.heldAssemblies[state.selectedSystemId] = true;
-      message = `${state.selectedSystemId} winch held; its sextant is marked steady.`;
-    } else {
-      state.winchHeld = true;
-      message = "Winch held; the sextant is marked steady.";
-    }
-  } else if (action === "align" && selectedMirror) {
-    toggleMirrorAlignment(selectedMirror.id);
-    return;
-  } else if (action.includes("observe") || action.includes("inspect") || action === "check_visibility") {
-    message = `${action.replace(/_/g, " ")}: visibility ${getVisibility()}, ${mirrors.length} mirrors in field.`;
-  } else if (action === "wait") {
-    message = "Waiting and observing the current conditions.";
-  } else if (["confirm_route", "confirm_safe_route", "chart_route", "activate_navigation_route", "reveal_safe_route"].includes(action)) {
-    message = tryConfirmRoute();
+    draw();
   }
 
-  logAction(message);
-  renderScene();
-  updateLiveStatus();
-}
-
-function tryConfirmRoute() {
-  const level = state.activeLevel;
-  const allMirrorsAligned = getMirrors(level).every((mirror) => getMirrorState(mirror.id).aligned);
-  const assemblies = level.startState.sextantAssemblies || [];
-  const hasWinch = Boolean(
-    level.startState.tether ||
-    level.startState.winch ||
-    level.startState.sextantAssemblies
-  );
-  const visibility = getVisibility();
-
-  if (!allMirrorsAligned) return "Route not ready: align every mirror first.";
-  if (assemblies.length && assemblies.some((assembly) => !state.heldAssemblies[assembly.id])) {
-    return "Route not ready: hold both sextant winches steady first.";
+  function renderObjectives() {
+    const complete = game.status === "won";
+    const alignedCount = game.level.mirrors?.filter((mirror) => mirror.aligned).length || 0;
+    const progress = game.level.mode === "mirrors"
+      ? [game.tensionAdjusted && isTensionStable(), alignedCount > 0, alignedCount === game.level.mirrors.length && isTensionStable()]
+      : game.level.mode === "combined"
+        ? [game.nodeIndex >= 1, game.nodeIndex >= 2 && isTensionStable(), game.status === "won"]
+        : [game.nodeIndex >= 1, game.nodeIndex >= 2, game.status === "won"];
+    ui.objectiveList.innerHTML = game.level.objectives.map((objective, index) => {
+      const done = complete || Boolean(progress[index]);
+      return `<div class="objective${done ? " is-done" : ""}"><span class="objective-mark">${done ? "✓" : String(index + 1)}</span><span>${escapeHTML(objective)}</span></div>`;
+    }).join("");
   }
-  if (hasWinch && !assemblies.length && !state.winchHeld && level.id !== "phase3-basic-winch-control") {
-    return "Route not ready: hold the winch and steady the sextant first.";
+
+  function renderRouteSteps() {
+    const route = getRouteMarks();
+    ui.routeSteps.innerHTML = route.map((mark, index) => {
+      const done = game.level.mode === "mirrors"
+        ? Boolean(mark.aligned) || game.status === "won"
+        : index < game.nodeIndex || game.status === "won";
+      const current = game.level.mode === "mirrors"
+        ? index === game.selectedMirror && game.status !== "won" && !done
+        : index === game.nodeIndex && game.status !== "won";
+      return `<div class="route-step${done ? " is-done" : ""}${current ? " is-current" : ""}">
+        <span class="route-step-icon">${done ? "✓" : current ? "●" : "·"}</span>
+        <strong>${escapeHTML(mark.name)}</strong>
+        <small>${done ? "ALIGNED" : current ? game.level.mode === "mirrors" ? "SELECTED" : "NEXT" : "WAIT"}</small>
+      </div>`;
+    }).join("");
   }
-  if (visibility === "limited") return "Route not ready: the distant target is obscured. Reset the phase for another attempt.";
-  if (getCompletedSteps(level).size !== level.tutorial.length) return "Route not ready: log all training checkpoints first.";
-  state.routeConfirmed = true;
-  return "All checkpoints logged and the mirror path is aligned. Route confirmed.";
-}
 
-function toggleMirrorAlignment(mirrorId) {
-  const mirrorState = getMirrorState(mirrorId);
-  mirrorState.aligned = !mirrorState.aligned;
-  state.routeConfirmed = false;
-  state.selectedMirrorId = mirrorId;
-  logAction(`${mirrorId} marked ${mirrorState.aligned ? "aligned" : "misaligned"}.`);
-  renderScene();
-  updateLiveStatus();
-}
+  function getRouteMarks() {
+    if (game.level.mode === "mirrors") return game.level.mirrors;
+    return [...game.level.nodes, game.level.dock];
+  }
 
-function toggleTutorialStep(index) {
-  const completed = getCompletedSteps(state.activeLevel);
-  state.routeConfirmed = false;
-  if (completed.has(index)) {
-    completed.delete(index);
-  } else {
-    if (state.activeLevel.id === "phase9-drifting-fog" &&
-        index === state.activeLevel.tutorial.length - 1 &&
-        getVisibility() === "limited") {
-      logAction("Visibility is too limited to complete the final checkpoint. Reset the phase to retry.");
+  function startVoyage() {
+    if (game.status === "won") {
+      selectLevel(game.levelIndex, true);
+    }
+    game.status = "playing";
+    game.lastFrame = performance.now();
+    ui.overlay.hidden = true;
+    ui.statusLabel.textContent = "UNDER WAY";
+    ui.routeState.textContent = "ROUTE IN PROGRESS";
+    ui.routeState.classList.remove("is-good");
+    ui.feedback.textContent = game.level.brief;
+    addLog("Under way. Mind the shoals and watch the line.");
+    updateHUD();
+    draw();
+  }
+
+  function showOverlay(title, copy, button) {
+    ui.overlayTitle.textContent = title;
+    ui.overlayCopy.textContent = copy;
+    ui.startButton.innerHTML = `${button} <span aria-hidden="true">→</span>`;
+    ui.overlay.hidden = false;
+  }
+
+  function onKeyDown(event) {
+    const key = event.key.toLowerCase();
+    if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) event.preventDefault();
+    if (key === "e" || key === " ") {
+      if (!event.repeat && game.status === "playing") interact();
       return;
     }
-    completed.add(index);
-    logAction(`Logged checkpoint ${index + 1}.`);
+    if (key === "q" && !event.repeat) adjustTension(-9, "Cable paid out.");
+    if (key === "r" && !event.repeat) adjustTension(9, "Cable reeled in.");
+    if (game.level.mode === "mirrors" && key === "arrowleft" && !event.repeat) rotateMirror(-5);
+    if (game.level.mode === "mirrors" && key === "arrowright" && !event.repeat) rotateMirror(5);
+    if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) game.keys.add(key);
   }
-  saveProgress();
-  renderTutorial();
-  renderNavigation();
-  updateLiveStatus();
-}
 
-function resetCurrentLevelProgress() {
-  if (!state.activeLevel) return;
-  delete state.completedSteps[state.activeLevel.id];
-  saveProgress();
-  openLevel(state.activeLevelIndex);
-  logAction("Phase progress reset.");
-  updateLiveStatus();
-}
-
-function logAction(message) {
-  state.actionLog.unshift(message);
-  state.actionLog = state.actionLog.slice(0, 5);
-  renderActivityLog();
-}
-
-function getMirrors(level) {
-  const start = level.startState || {};
-  if (Array.isArray(start.horizonMirrors)) {
-    return start.horizonMirrors.map((mirror) => ({ ...mirror, systemId: null }));
+  function onKeyUp(event) {
+    game.keys.delete(event.key.toLowerCase());
   }
-  if (Array.isArray(start.sextantAssemblies)) {
-    return start.sextantAssemblies.flatMap((system) =>
-      (system.mirrors || []).map((mirror) => ({ ...mirror, systemId: system.id }))
-    );
+
+  function onCanvasPointer(event) {
+    if (game.status !== "playing" || game.level.mode !== "mirrors") return;
+    const rect = canvas.getBoundingClientRect();
+    const x = (event.clientX - rect.left) * WIDTH / rect.width;
+    const y = (event.clientY - rect.top) * HEIGHT / rect.height;
+    let nearest = -1;
+    let nearestDistance = 48;
+    game.level.mirrors.forEach((mirror, index) => {
+      const distance = Math.hypot(mirror.x - x, mirror.y - y);
+      if (distance < nearestDistance) {
+        nearest = index;
+        nearestDistance = distance;
+      }
+    });
+    if (nearest !== -1) {
+      game.selectedMirror = nearest;
+      const mirror = game.level.mirrors[nearest];
+      ui.feedback.textContent = `${mirror.name} selected. Follow its beam to the next lantern.`;
+      renderRouteSteps();
+      updateHUD();
+      draw();
+    }
   }
-  if (Array.isArray(start.mirrorSystems)) {
-    return start.mirrorSystems.flatMap((system) =>
-      (system.mirrors || []).map((mirror) => ({ ...mirror, systemId: system.id }))
-    );
+
+  function adjustTension(amount, message) {
+    if (game.status !== "playing") return;
+    game.tension = clamp(game.tension + amount, 8, 92);
+    game.tensionAdjusted = true;
+    addLog(`${message} Tension ${Math.round(game.tension)}%.`);
+    renderObjectives();
+    updateHUD();
+    draw();
   }
-  return [];
-}
 
-function getMirrorSystems(level) {
-  const start = level.startState || {};
-  return start.sextantAssemblies || start.mirrorSystems || [];
-}
-
-function getShoals(level) {
-  const start = level.startState || {};
-  if (Array.isArray(start.cloudShoals)) return start.cloudShoals;
-  return [];
-}
-
-function getTargetLabel(level) {
-  const start = level.startState || {};
-  if (start.destinationDock) return "DESTINATION DOCK";
-  if (start.destinationIndicator) return "DESTINATION";
-  if (start.targetIndicator) return "TARGET INDICATOR";
-  if (start.seaLane !== undefined) return "SAFE SEA LANE";
-  return "NAVIGATION TARGET";
-}
-
-function getMirrorState(mirrorId) {
-  if (!state.mirrorState[mirrorId]) {
-    state.mirrorState[mirrorId] = { rotation: 0, offset: 0, aligned: false };
+  function rotateMirror(amount) {
+    if (game.status !== "playing" || game.level.mode !== "mirrors") return;
+    if (!isTensionStable()) {
+      ui.feedback.textContent = "Tether is unstable. Pay out or reel in until tension is in the green band before adjusting a mirror.";
+      showToast("Steady the tether before aligning.");
+      return;
+    }
+    const mirror = game.level.mirrors[game.selectedMirror];
+    mirror.angle = normalizeAngle(mirror.angle + amount);
+    mirror.aligned = Math.abs(angleDifference(mirror.angle, mirror.targetAngle)) <= 8;
+    if (mirror.aligned) {
+      ui.feedback.textContent = `${mirror.name} has a clean signal to the next lantern.`;
+    } else {
+      ui.feedback.textContent = `${mirror.name} beam is off target. Follow the lantern signal and adjust in small steps.`;
+    }
+    renderRouteSteps();
+    renderObjectives();
+    updateHUD();
+    draw();
   }
-  return state.mirrorState[mirrorId];
-}
 
-function getCompletedSteps(level) {
-  if (!Array.isArray(state.completedSteps[level.id])) {
-    state.completedSteps[level.id] = [];
+  function interact() {
+    if (game.status !== "playing") return;
+    if (game.level.mode === "mirrors") {
+      const mirror = game.level.mirrors[game.selectedMirror];
+      mirror.aligned = Math.abs(angleDifference(mirror.angle, mirror.targetAngle)) <= 8;
+      if (!mirror.aligned) {
+        showToast("The reflected signal is still off target.");
+        return;
+      }
+      if (!isTensionStable()) {
+        showToast("Tether tension must be steady to lock a mirror.");
+        return;
+      }
+      if (game.level.mirrors.every((item) => item.aligned)) winLevel();
+      else showToast("Mirror locked. Select the next mirror.");
+      renderRouteSteps();
+      renderObjectives();
+      draw();
+      return;
+    }
+
+    const next = game.level.nodes[game.nodeIndex];
+    if (next && distance(game.player, next) <= 38) {
+      if (game.level.mode === "combined" && !isTensionStable()) {
+        showToast("Tether is unstable. Steady it before locking this node.");
+        return;
+      }
+      game.nodeIndex += 1;
+      const completed = game.level.nodes[game.nodeIndex - 1];
+      ui.feedback.textContent = `${completed.name} locked. Follow its mirror signal to the next mark.`;
+      addLog(`${completed.name} locked. Navigation signal updated.`);
+      renderRouteSteps();
+      renderObjectives();
+      updateHUD();
+      draw();
+      return;
+    }
+
+    if (game.nodeIndex >= game.level.nodes.length && distance(game.player, game.level.dock) <= 43) {
+      winLevel();
+      return;
+    }
+    showToast(next ? `Sail closer to ${next.name} to lock it.` : "Sail closer to the harbor to dock.");
   }
-  return new Set(state.completedSteps[level.id]);
-}
 
-function isLevelComplete(level) {
-  const completed = state.completedSteps[level.id];
-  return Array.isArray(completed) && completed.length === level.tutorial.length;
-}
-
-function loadProgress() {
-  try {
-    const stored = window.localStorage.getItem(PROGRESS_KEY);
-    const parsed = stored ? JSON.parse(stored) : {};
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
-  } catch (error) {
-    console.warn("Saved training progress could not be read; starting with a clean log.", error);
-    return {};
+  function frame(now) {
+    const delta = game.lastFrame ? Math.min((now - game.lastFrame) / 1000, 0.05) : 0;
+    game.lastFrame = now;
+    if (game.status === "playing") update(delta);
+    draw();
+    requestAnimationFrame(frame);
   }
-}
 
-function saveProgress() {
-  try {
-    window.localStorage.setItem(PROGRESS_KEY, JSON.stringify(state.completedSteps));
-  } catch (error) {
-    console.warn("Training progress could not be saved in this browser.", error);
+  function update(delta) {
+    game.time += delta;
+    game.hitCooldown = Math.max(0, game.hitCooldown - delta);
+    const moving = game.level.mode !== "mirrors";
+
+    if (moving) {
+      const dx = (game.keys.has("d") || game.keys.has("arrowright") || game.keys.has("right") ? 1 : 0) -
+        (game.keys.has("a") || game.keys.has("arrowleft") || game.keys.has("left") ? 1 : 0);
+      const dy = (game.keys.has("s") || game.keys.has("arrowdown") || game.keys.has("down") ? 1 : 0) -
+        (game.keys.has("w") || game.keys.has("arrowup") || game.keys.has("up") ? 1 : 0);
+      const length = Math.hypot(dx, dy) || 1;
+      const speed = isTensionStable() ? game.level.speed : game.level.speed * 0.68;
+      const targetVx = dx / length * speed;
+      const targetVy = dy / length * speed;
+      game.player.vx += (targetVx - game.player.vx) * Math.min(1, delta * 5);
+      game.player.vy += (targetVy - game.player.vy) * Math.min(1, delta * 5);
+      if (!dx && !dy) {
+        game.player.vx *= Math.pow(0.02, delta);
+        game.player.vy *= Math.pow(0.02, delta);
+      }
+      game.player.x = clamp(game.player.x + game.player.vx * delta, 24, WIDTH - 24);
+      game.player.y = clamp(game.player.y + game.player.vy * delta, 33, HEIGHT - 33);
+      if (game.level.mode === "combined") {
+        game.tension = clamp(game.tension + delta * (0.35 + Math.hypot(game.player.vx, game.player.vy) * 0.001), 8, 92);
+        if (!isTensionStable()) {
+          game.player.x = clamp(game.player.x + Math.sign(game.tension - 50) * Math.min(20, Math.abs(game.tension - 50) * 0.12) * delta, 24, WIDTH - 24);
+        }
+      }
+    } else {
+      game.tension = clamp(game.tension + delta * 0.5, 8, 92);
+    }
+
+    game.shoals.forEach((shoal) => {
+      shoal.x += shoal.vx * delta;
+      shoal.y += shoal.vy * delta + Math.sin(game.time * 1.3 + shoal.phase) * 13 * delta;
+      if (shoal.x < 70 || shoal.x > WIDTH - 70) shoal.vx *= -1;
+      if (shoal.y < 90 || shoal.y > HEIGHT - 85) shoal.vy *= -1;
+      shoal.x = clamp(shoal.x, 70, WIDTH - 70);
+      shoal.y = clamp(shoal.y, 90, HEIGHT - 85);
+    });
+
+    if (game.level.mode === "combined") {
+      game.fogTime += delta;
+      if (game.tension > TENSION_HIGH || game.tension < TENSION_LOW) {
+        if (game.time - game.lastDrift > 0.48) {
+          game.lastDrift = game.time;
+          game.level.nodes.forEach((node, index) => {
+            if (index >= game.nodeIndex) node.signalDrift = (node.signalDrift || 0) + (index % 2 ? -1 : 1);
+          });
+        }
+      }
+    }
+
+    if (moving && game.hitCooldown === 0) {
+      const collision = game.shoals.find((shoal) => distance(game.player, shoal) < shoal.r * 0.66 + 11);
+      if (collision) handleCollision();
+    }
+
+    if (game.level.mode === "combined" && game.fogTime >= game.level.fogLimit) {
+      game.status = "lost";
+      showOverlay("FOG CLOSED THE CHANNEL", "The harbor signal faded before the route was complete. Restart and read the shoal rhythm earlier.", "TRY AGAIN");
+      ui.statusLabel.textContent = "VISIBILITY LOST";
+      ui.routeState.textContent = "ROUTE LOST";
+      ui.feedback.textContent = "The fog has closed the channel. Restart the voyage to try a new approach.";
+      addLog("Visibility lost. The channel is closed.");
+      return;
+    }
+
+    const stable = isTensionStable();
+    if (game.lastStable !== stable) {
+      game.lastStable = stable;
+      renderObjectives();
+    }
+    updateHUD();
   }
-}
 
-function showError(message) {
-  elements.appError.textContent = message;
-  elements.appError.hidden = false;
-}
+  function handleCollision() {
+    game.hitCooldown = 1.35;
+    game.hitCount += 1;
+    game.player.vx *= -0.65;
+    game.player.vy *= -0.65;
+    if (game.level.mode === "combined") game.tension = clamp(game.tension + 13, 8, 92);
+    ui.feedback.textContent = "A shoal wake knocked the sextant off course. Read its drift and steer around the cloud.";
+    addLog(`Shoal wake crossed the bow. Watch the drift. (${game.hitCount})`);
+    if (game.hitCount >= 4) {
+      game.status = "lost";
+      showOverlay("LOST IN THE SHOALS", "Four hard crossings exhausted the tow line. Restart and watch the clouds before committing to a heading.", "TRY AGAIN");
+      ui.statusLabel.textContent = "TETHER IN DANGER";
+      ui.routeState.textContent = "ROUTE LOST";
+    }
+  }
 
-function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, (character) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    "\"": "&quot;",
-    "'": "&#39;"
-  })[character]);
-}
+  function winLevel() {
+    if (game.status !== "playing") return;
+    game.status = "won";
+    game.saved[game.level.id] = true;
+    saveProgress();
+    renderLevelPicker();
+    document.querySelectorAll(".level-card").forEach((button) => {
+      const active = Number(button.dataset.level) === game.levelIndex;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+    renderObjectives();
+    renderRouteSteps();
+    ui.routeState.textContent = "SAFE ROUTE CHARTED";
+    ui.routeState.classList.add("is-good");
+    ui.statusLabel.textContent = "SAFE PASSAGE CONFIRMED";
+    ui.feedback.textContent = "Safe route charted. Choose another voyage or sail this one again.";
+    addLog("Safe route charted. Passage confirmed.");
+    showOverlay("SAFE ROUTE CHARTED", "Excellent navigation. The harbor is open and this route is saved.", "SAIL AGAIN");
+    updateHUD();
+  }
+
+  function updateHUD() {
+    const tension = Math.round(game.tension);
+    const next = game.level.nodes?.[game.nodeIndex];
+    const docked = game.level.mode === "mirrors"
+      ? `${game.level.mirrors.filter((mirror) => mirror.aligned).length} / ${game.level.mirrors.length} MIRRORS`
+      : next ? next.name.toUpperCase() : game.level.dock.name.toUpperCase();
+    ui.hudPosition.textContent = game.status === "ready" ? "DOCKED" : game.status === "won" ? "HARBOR REACHED" : docked;
+    ui.tensionMeter.style.width = `${tension}%`;
+    ui.tensionMeter.classList.toggle("is-warning", tension < TENSION_LOW || tension > TENSION_HIGH);
+    ui.tensionMeter.classList.toggle("is-danger", tension < 20 || tension > 82);
+    ui.tensionValue.textContent = `${tension}%`;
+
+    let visibility = "CLEAR";
+    if (game.level.mode === "combined") {
+      const fog = game.fogTime / game.level.fogLimit;
+      visibility = fog >= 0.8 ? "CLOSING" : fog >= 0.48 ? "HAZY" : "CLEAR";
+    }
+    ui.visibilityValue.textContent = game.level.mode === "combined"
+      ? `${visibility} · ${Math.max(0, Math.ceil(game.level.fogLimit - game.fogTime))}s`
+      : visibility;
+    ui.visibilityValue.classList.toggle("is-warning", visibility === "HAZY");
+    ui.visibilityValue.classList.toggle("is-danger", visibility === "CLOSING");
+    ui.signalValue.textContent = game.level.mode === "mirrors"
+      ? `${game.level.mirrors[game.selectedMirror]?.name.toUpperCase() || "MIRROR"} · ${game.level.mirrors[game.selectedMirror]?.aligned ? "CLEAN" : "ADJUST"}`
+      : game.nodeIndex >= game.level.nodes.length ? "HARBOR" : "NODE PULSE";
+
+    if (game.status === "playing" && game.level.mode === "combined") {
+      const secondsLeft = Math.max(0, Math.ceil(game.level.fogLimit - game.fogTime));
+      ui.feedback.dataset.timer = `${secondsLeft}s of visibility`;
+    } else {
+      delete ui.feedback.dataset.timer;
+    }
+  }
+
+  function draw() {
+    if (!ctx || !canvas.width) return;
+    ctx.clearRect(0, 0, WIDTH, HEIGHT);
+    drawSea();
+    drawRouteSignal();
+    if (game.level.mode === "mirrors") drawMirrorSystem();
+    else drawNavigationMarks();
+    game.shoals.forEach(drawShoal);
+    drawFog();
+    drawShip();
+    drawCompass();
+  }
+
+  function drawSea() {
+    const gradient = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+    gradient.addColorStop(0, "#183a45");
+    gradient.addColorStop(0.53, "#0e303a");
+    gradient.addColorStop(1, "#09232e");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+    const glow = ctx.createRadialGradient(690, 130, 10, 690, 130, 340);
+    glow.addColorStop(0, "rgba(133, 186, 152, 0.11)");
+    glow.addColorStop(1, "rgba(133, 186, 152, 0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+    ctx.strokeStyle = "rgba(163, 205, 194, 0.075)";
+    ctx.lineWidth = 1;
+    for (let y = 55; y < HEIGHT; y += 52) {
+      ctx.beginPath();
+      for (let x = 0; x <= WIDTH; x += 16) {
+        const wave = Math.sin(x * 0.012 + y * 0.035 + game.time * 0.4) * 4;
+        if (x === 0) ctx.moveTo(x, y + wave);
+        else ctx.lineTo(x, y + wave);
+      }
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = "rgba(214, 231, 211, .42)";
+    for (let i = 0; i < 34; i += 1) {
+      const x = (i * 193 + 61) % WIDTH;
+      const y = (i * 83 + 27) % HEIGHT;
+      ctx.globalAlpha = 0.24 + (Math.sin(game.time + i) + 1) * 0.12;
+      ctx.fillRect(x, y, 2, 2);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawNavigationMarks() {
+    const marks = game.level.nodes;
+    marks.forEach((node, index) => {
+      const active = index === game.nodeIndex && game.status !== "won";
+      const done = index < game.nodeIndex || game.status === "won";
+      const pulse = active ? 5 + Math.sin(game.time * 4) * 2 : 0;
+      const radius = 15 + pulse;
+      ctx.save();
+      ctx.strokeStyle = done ? "rgba(119, 223, 193, .68)" : active ? "rgba(231, 201, 135, .92)" : "rgba(155, 190, 177, .4)";
+      ctx.lineWidth = active ? 2 : 1;
+      ctx.setLineDash(active ? [] : [5, 6]);
+      ctx.beginPath();
+      ctx.arc(node.x, node.y, radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = done ? "#9df3cf" : active ? "#efd191" : "#b5cec1";
+      ctx.beginPath();
+      ctx.arc(node.x, node.y, done ? 5 : 4, 0, Math.PI * 2);
+      ctx.fill();
+      const obscured = isBehindShoal(node);
+      if (!obscured && (!game.level.fog || game.fogTime / game.level.fogLimit < 0.58)) {
+        drawLabel(node.name, node.x, node.y - 24, active ? "#f5dfad" : "#a8c3b4");
+      }
+      ctx.restore();
+    });
+
+    const dock = game.level.dock;
+    drawHarbor(dock.x, dock.y, game.nodeIndex >= marks.length || game.status === "won");
+    if (!isBehindShoal(dock)) drawLabel(dock.name, dock.x, dock.y + 35, "#b8d5c5");
+  }
+
+  function drawRouteSignal() {
+    if (!game.level.nodes?.length || game.level.mode === "mirrors") return;
+    const from = game.nodeIndex === 0 ? game.level.start : game.level.nodes[game.nodeIndex - 1];
+    const to = game.level.nodes[game.nodeIndex] || game.level.dock;
+    if (!to) return;
+    const hidden = isBehindShoal(to);
+    const fogged = game.level.fog && game.fogTime / game.level.fogLimit > 0.58;
+    ctx.save();
+    ctx.setLineDash([9, 9]);
+    ctx.lineDashOffset = -game.time * 24;
+    ctx.strokeStyle = hidden || fogged ? "rgba(153, 222, 193, .28)" : "rgba(153, 222, 193, .58)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(to.x, to.y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawMirrorSystem() {
+    const mirrors = game.level.mirrors;
+    const start = game.level.start;
+    game.level.nodes.forEach((node, index) => {
+      const active = mirrors[index]?.aligned;
+      ctx.beginPath();
+      ctx.arc(node.x, node.y, active ? 9 : 6, 0, Math.PI * 2);
+      ctx.fillStyle = active ? "#a5f2d2" : "#dfc88e";
+      ctx.shadowColor = active ? "#8ff2c7" : "#e6ce93";
+      ctx.shadowBlur = active ? 13 : 7;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      drawLabel(node.name, node.x, node.y - 20, active ? "#a5f2d2" : "#d1c49c");
+    });
+    ctx.save();
+    ctx.setLineDash([6, 8]);
+    ctx.strokeStyle = "rgba(167, 202, 185, .2)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(start.x, start.y);
+    mirrors.forEach((mirror) => ctx.lineTo(mirror.x, mirror.y));
+    ctx.lineTo(game.level.nodes[game.level.nodes.length - 1].x, game.level.nodes[game.level.nodes.length - 1].y);
+    ctx.stroke();
+    ctx.restore();
+
+    mirrors.forEach((mirror, index) => {
+      const selected = index === game.selectedMirror;
+      const next = game.level.nodes[Math.min(index + 1, game.level.nodes.length - 1)];
+      const currentRadians = mirror.angle * Math.PI / 180;
+      const desiredRadians = mirror.targetAngle * Math.PI / 180;
+      const beamLength = 100;
+      const aligned = Math.abs(angleDifference(mirror.angle, mirror.targetAngle)) <= 8;
+      const endpoint = { x: mirror.x + Math.cos(currentRadians) * beamLength, y: mirror.y + Math.sin(currentRadians) * beamLength };
+      const targetEndpoint = { x: mirror.x + Math.cos(desiredRadians) * beamLength, y: mirror.y + Math.sin(desiredRadians) * beamLength };
+
+      ctx.save();
+      ctx.strokeStyle = selected ? "rgba(234, 205, 146, .3)" : "rgba(234, 205, 146, .16)";
+      ctx.setLineDash([3, 5]);
+      ctx.beginPath();
+      ctx.moveTo(mirror.x, mirror.y);
+      ctx.lineTo(targetEndpoint.x, targetEndpoint.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = aligned ? "rgba(133, 255, 207, .92)" : selected ? "rgba(241, 205, 133, .91)" : "rgba(213, 203, 160, .64)";
+      ctx.lineWidth = selected ? 2 : 1.5;
+      ctx.beginPath();
+      ctx.moveTo(mirror.x, mirror.y);
+      ctx.lineTo(endpoint.x, endpoint.y);
+      ctx.stroke();
+
+      ctx.translate(mirror.x, mirror.y);
+      ctx.rotate(currentRadians);
+      ctx.shadowColor = aligned ? "#7ce6bc" : "#f2db9e";
+      ctx.shadowBlur = selected ? 15 : 8;
+      ctx.fillStyle = aligned ? "#9af4ce" : "#e4d7a4";
+      ctx.fillRect(-18, -4, 36, 8);
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = selected ? "#f4e3af" : "#718b7f";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(-18, -4, 36, 8);
+      ctx.restore();
+
+      ctx.beginPath();
+      ctx.arc(mirror.x, mirror.y, selected ? 23 : 18, 0, Math.PI * 2);
+      ctx.strokeStyle = selected ? "rgba(241, 211, 149, .62)" : "rgba(150, 192, 173, .35)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      drawLabel(`${mirror.name}${aligned ? " · SIGNAL" : ""}`, mirror.x, mirror.y + 34, aligned ? "#a5f2d2" : selected ? "#f1d398" : "#a8c3b4");
+      if (next && aligned) drawSignalSpark(endpoint.x, endpoint.y);
+    });
+
+    drawHarbor(game.level.nodes[game.level.nodes.length - 1].x, game.level.nodes[game.level.nodes.length - 1].y, mirrors.every((mirror) => mirror.aligned));
+  }
+
+  function drawSignalSpark(x, y) {
+    ctx.save();
+    ctx.fillStyle = "#b2ffe0";
+    ctx.shadowColor = "#8ff2c7";
+    ctx.shadowBlur = 11;
+    ctx.beginPath();
+    ctx.arc(x, y, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawShoal(shoal) {
+    const r = shoal.r;
+    ctx.save();
+    ctx.translate(shoal.x, shoal.y);
+    ctx.fillStyle = "rgba(167, 198, 194, .17)";
+    ctx.strokeStyle = "rgba(186, 218, 204, .25)";
+    ctx.lineWidth = 1;
+    ctx.shadowColor = "rgba(172, 212, 204, .23)";
+    ctx.shadowBlur = 13;
+    ctx.beginPath();
+    ctx.ellipse(0, 4, r, r * .46, 0, 0, Math.PI * 2);
+    ctx.moveTo(-r * .62, 1);
+    ctx.arc(-r * .38, -9, r * .38, Math.PI * .92, Math.PI * 1.98);
+    ctx.arc(r * .06, -17, r * .46, Math.PI, Math.PI * 1.92);
+    ctx.arc(r * .55, -4, r * .4, Math.PI * 1.12, Math.PI * 2.08);
+    ctx.closePath();
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.stroke();
+    ctx.fillStyle = "rgba(221, 239, 223, .14)";
+    for (let i = -2; i <= 2; i += 1) {
+      ctx.beginPath();
+      ctx.arc(i * r * .19 + Math.sin(game.time + i) * 3, 5 + (i % 2) * 5, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawFog() {
+    if (!game.level.fog) return;
+    const density = clamp(game.fogTime / game.level.fogLimit, 0, 1);
+    if (density <= 0) return;
+    ctx.save();
+    const clearRadius = Math.max(68, 225 - density * 120);
+    const veil = ctx.createRadialGradient(game.player.x, game.player.y, 18, game.player.x, game.player.y, clearRadius);
+    veil.addColorStop(0, `rgba(177, 203, 202, ${density * 0.045})`);
+    veil.addColorStop(0.5, `rgba(177, 203, 202, ${density * 0.24})`);
+    veil.addColorStop(1, `rgba(177, 203, 202, ${0.08 + density * 0.43})`);
+    ctx.fillStyle = veil;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    ctx.restore();
+  }
+
+  function drawShip() {
+    const ship = game.player;
+    const angle = Math.atan2(ship.vy, ship.vx);
+    const idle = Math.hypot(ship.vx, ship.vy) < 4;
+    ctx.save();
+    ctx.translate(ship.x, ship.y);
+    if (!idle) ctx.rotate(angle);
+    ctx.globalAlpha = game.hitCooldown > 0 && Math.floor(game.time * 13) % 2 === 0 ? .4 : 1;
+
+    ctx.strokeStyle = isTensionStable() ? "rgba(122, 224, 188, .58)" : "rgba(239, 160, 115, .65)";
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 5]);
+    ctx.beginPath();
+    ctx.moveTo(-25, 0);
+    ctx.lineTo(-64, 15 + Math.sin(game.time * 5) * 5);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.shadowColor = "#96efd0";
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = "#d7e8d7";
+    ctx.strokeStyle = "#31584f";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(20, 0);
+    ctx.lineTo(-11, -11);
+    ctx.lineTo(-6, 0);
+    ctx.lineTo(-11, 11);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#58b793";
+    ctx.beginPath();
+    ctx.arc(1, 0, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawHarbor(x, y, active) {
+    ctx.save();
+    ctx.translate(x, y);
+    const glow = ctx.createRadialGradient(0, 0, 3, 0, 0, 32);
+    glow.addColorStop(0, active ? "rgba(124, 255, 202, .65)" : "rgba(238, 203, 133, .34)");
+    glow.addColorStop(1, "rgba(124, 255, 202, 0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, 0, 32, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = active ? "#9ff4ce" : "#dec58d";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 13, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = active ? "#b1ffde" : "#edcd8c";
+    ctx.beginPath();
+    ctx.arc(0, 0, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawLabel(text, x, y, color) {
+    ctx.save();
+    ctx.font = "11px Cascadia Code, Consolas, monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "rgba(5, 18, 24, .82)";
+    ctx.strokeText(text, x, y);
+    ctx.fillStyle = color;
+    ctx.fillText(text, x, y);
+    ctx.restore();
+  }
+
+  function drawCompass() {
+    ctx.save();
+    ctx.fillStyle = "rgba(215, 234, 219, .52)";
+    ctx.font = "11px Cascadia Code, Consolas, monospace";
+    ctx.textAlign = "right";
+    ctx.fillText("N ↑", WIDTH - 20, 27);
+    ctx.restore();
+  }
+
+  function isBehindShoal(point) {
+    return game.shoals.some((shoal) => distance(point, shoal) < shoal.r * .8);
+  }
+
+  function isTensionStable() {
+    return game.tension >= TENSION_LOW && game.tension <= TENSION_HIGH;
+  }
+
+  function addLog(message) {
+    game.log.unshift(message);
+    game.log = game.log.slice(0, 5);
+    renderLog();
+  }
+
+  function renderLog() {
+    ui.activityLog.innerHTML = (game.log.length ? game.log : ["Awaiting your command."])
+      .map((item) => `<li>${escapeHTML(item)}</li>`).join("");
+  }
+
+  function showToast(message) {
+    ui.feedback.textContent = message;
+    ui.feedback.classList.add("is-alert");
+    ui.toastTimer = window.setTimeout(() => ui.feedback.classList.remove("is-alert"), 1400);
+  }
+
+  function distance(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+  function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
+  function normalizeAngle(value) { return ((value + 180) % 360 + 360) % 360 - 180; }
+  function angleDifference(a, b) { return normalizeAngle(a - b); }
+
+  function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, (character) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      "\"": "&quot;",
+      "'": "&#39;"
+    })[character]);
+  }
+
+  init();
+})();

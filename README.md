@@ -1,4 +1,22 @@
 # Harpoon Sextant
 
-Interactive 2D navigation training game across mirror, winch, and sea-lane challenges.
+A playable 2D sea-navigation game. Open `index.html` in a modern browser to sail.
+
+## Controls
+
+- **WASD** or **arrow keys**: steer in sailing voyages; left/right turn the selected mirror in the mirror voyage
+- **E**: lock a navigation mark or confirm a mirror
+- **Q / R**: pay out or reel in the tether
+- **Left / right buttons**: rotate the selected mirror
+- **Click a mirror on the chart**: select it
+
+Touchscreen sailing and lock controls are also available.
+
+## Voyages
+
+- **Three-Node Passage**: steer through the moving shoals and lock each mark in order before docking.
+- **Tension in the Line**: adjust the tether, then align all three mirrors to light the harbor.
+- **The Vanishing Channel**: navigate the shoals and unstable tether before the fog closes the route.
+
+Voyage completions are saved in the browser.
 

@@ -4,169 +4,111 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#07151b">
-    <meta name="description" content="Interactive Harpoon Sextant navigation training across mirror, winch, and sea-lane challenges.">
-    <title>Harpoon Sextant | Navigation Training</title>
+    <meta name="description" content="Sail a tethered sextant through dangerous shoals and chart a safe sea lane.">
+    <title>Harpoon Sextant | Sea-Lane Navigator</title>
     <link rel="stylesheet" href="style.css">
     <script src="game.js" defer></script>
   </head>
   <body>
-    <noscript class="noscript-banner">Enable JavaScript to run the navigation training.</noscript>
-    <div class="app-shell">
-      <aside class="sidebar">
-        <a class="brand" href="#" aria-label="Harpoon Sextant home">
+    <main class="game-shell">
+      <header class="masthead">
+        <a class="brand" href="#" aria-label="Harpoon Sextant">
           <span class="brand-mark" aria-hidden="true">H</span>
-          <span>
-            <strong>H A R P O O N</strong>
-            <small>SEXTANT TRAINING</small>
-          </span>
+          <span class="brand-copy"><strong>HARPOON SEXTANT</strong><small>SEA-LANE NAVIGATOR</small></span>
         </a>
+        <div class="top-status"><span class="live-dot"></span><span id="status-label">READY AT THE HELM</span></div>
+      </header>
 
-        <div class="sidebar-heading">
-          <span>VOYAGE LOG</span>
+      <section class="intro">
+        <div>
+          <p class="eyebrow">OPEN WATER · NAVIGATION TRAINING</p>
+          <h1>Chart a way through.</h1>
+          <p class="intro-copy">Read the sea, steady the tether, and use your sextant to find a safe passage.</p>
         </div>
-        <nav id="phase-list" class="phase-list" aria-label="Training phases">
-          <p class="loading-note">Loading navigation charts...</p>
-        </nav>
+        <div class="compass-stamp" aria-hidden="true"><span>N</span><strong>✳</strong><span>W · E</span></div>
+      </section>
 
-        <div class="sidebar-footer">
-          <span class="status-dot"></span>
-          <span>TRAINING MODE</span>
-        </div>
-      </aside>
+      <div class="game-layout">
+        <section class="play-column">
+          <section class="panel game-panel" aria-label="Navigation game">
+            <div class="game-panel-heading">
+              <div><span class="panel-kicker">CURRENT VOYAGE</span><h2 id="level-title">Three-Node Passage</h2></div>
+              <span id="route-state" class="route-pill">ROUTE UNCARTED</span>
+            </div>
 
-      <main class="main-content">
-        <header class="topbar">
-          <div class="breadcrumb"><span>TRAINING</span><span class="breadcrumb-separator">/</span><span id="breadcrumb-phase">VOYAGE</span></div>
-          <div class="topbar-right">
-            <span class="connection-status"><span class="status-dot"></span> SYSTEM READY</span>
-            <button id="restart-button" class="quiet-button" type="button" disabled>RESET PHASE</button>
-          </div>
-        </header>
+            <div class="canvas-wrap">
+              <canvas id="sea-canvas" width="960" height="500" aria-label="Top-down sea navigation game. Use arrow keys or WASD to sail."></canvas>
+              <div id="overlay" class="game-overlay">
+                <div class="overlay-card">
+                  <span class="overlay-kicker">READY TO CAST OFF?</span>
+                  <h2 id="overlay-title">Three-Node Passage</h2>
+                  <p id="overlay-copy">Sail to each beacon in sequence. Watch the fast shoals and tap E to lock a node.</p>
+                  <button id="start-button" class="primary-button" type="button">BEGIN VOYAGE <span aria-hidden="true">→</span></button>
+                </div>
+              </div>
+              <div id="toast" class="game-toast" aria-live="polite"></div>
+            </div>
 
-        <div id="app-error" class="error-banner" role="alert" hidden></div>
+            <div class="hud-row">
+              <div class="hud-item"><span class="hud-label">SEXTANT</span><strong id="hud-position">DOCKED</strong></div>
+              <div class="hud-item"><span class="hud-label">TETHER TENSION</span><div class="tension-wrap"><div class="meter"><span id="tension-meter"></span></div><strong id="tension-value">50%</strong></div></div>
+              <div class="hud-item"><span class="hud-label">VISIBILITY</span><strong id="visibility-value">CLEAR</strong></div>
+              <div class="hud-item"><span class="hud-label">SIGNAL</span><strong id="signal-value">STANDBY</strong></div>
+            </div>
+          </section>
 
-        <section class="level-heading" aria-live="polite">
-          <div>
-            <div class="eyebrow"><span>NAVIGATION CHALLENGE</span><span class="eyebrow-line"></span><span id="level-difficulty">--</span></div>
-            <h1 id="level-title">Loading voyage...</h1>
-            <p id="level-summary" class="level-summary"></p>
-          </div>
-          <div class="level-stamp" aria-hidden="true">
-            <span class="stamp-top">NAVIGATION</span>
-            <span class="stamp-center">H</span>
-            <span class="stamp-bottom">CHARTED &bull; 2026</span>
-          </div>
+          <section class="panel mission-panel">
+            <div class="mission-heading"><div><span class="panel-kicker">CHART NOTES</span><h2 id="mission-heading">Three-Node Passage</h2></div><span id="mission-tag" class="difficulty-tag">NAVIGATION</span></div>
+            <p id="mission-description" class="mission-description"></p>
+            <div id="objective-list" class="objective-list"></div>
+            <div id="feedback" class="feedback" aria-live="polite">Pick a voyage to see its sailing orders.</div>
+          </section>
         </section>
 
-        <div class="workspace-grid">
-          <div class="primary-column">
-            <section class="panel scene-panel" aria-labelledby="scene-heading">
-              <div class="panel-heading">
-                <div>
-                  <span class="section-kicker">INTERACTIVE FIELD</span>
-                  <h2 id="scene-heading">Navigation field</h2>
-                </div>
-                <span id="route-status" class="route-status">ROUTE UNCHARTED</span>
-              </div>
+        <aside class="side-column">
+          <section class="panel voyage-panel">
+            <div class="side-heading"><div><span class="panel-kicker">CHART ROOM</span><h2>Choose a voyage</h2></div><span class="live-chip"><span class="live-dot"></span> 3 ROUTES</span></div>
+            <nav id="level-list" class="level-list" aria-label="Choose a voyage"></nav>
+          </section>
 
-              <div id="sea-scene" class="sea-scene">
-                <div class="scene-sky"></div>
-                <div class="scene-stars" aria-hidden="true"></div>
-                <div id="shoal-layer" class="shoal-layer" aria-hidden="true"></div>
-                <div id="fog-layer" class="fog-layer" aria-hidden="true"></div>
-                <div id="light-beam" class="light-beam" aria-hidden="true"></div>
-                <div id="scene-nodes" class="scene-nodes"></div>
-                <div id="scene-mirrors" class="scene-mirrors"></div>
-                <div class="horizon-line" aria-hidden="true"></div>
-                <div class="scene-coordinates" aria-hidden="true">N 34&#176; 08' &middot; W 071&#176; 42'</div>
-                <div class="scene-label">FIELD VIEW <span>&bull;</span> <span id="scene-phase-label">--</span></div>
-              </div>
+          <section class="panel controls-panel">
+            <div class="side-heading"><div><span class="panel-kicker">HELM & INSTRUMENTS</span><h2>Controls</h2></div></div>
+            <div class="key-guide">
+              <div class="key-item"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>Sail</span></div>
+              <div class="key-item"><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd><span>Sail</span></div>
+              <div class="key-item"><kbd>E</kbd><span>Lock / confirm</span></div>
+              <div class="key-item"><kbd>Q</kbd><kbd>R</kbd><span>Pay out / reel in</span></div>
+              <div class="key-item"><kbd>←</kbd><kbd>→</kbd><span>Rotate selected mirror</span></div>
+            </div>
+            <div class="instrument-actions">
+              <button id="payout-button" class="instrument-button" type="button"><span>PAY OUT</span><small>Ease cable tension</small></button>
+              <button id="reel-button" class="instrument-button" type="button"><span>REEL IN</span><small>Increase tether pull</small></button>
+              <button id="align-left-button" class="instrument-button mirror-action" type="button"><span>ROTATE LEFT</span><small>Adjust selected mirror</small></button>
+              <button id="align-right-button" class="instrument-button mirror-action" type="button"><span>ROTATE RIGHT</span><small>Adjust selected mirror</small></button>
+            </div>
+            <div class="mobile-helm" aria-label="Touch sailing controls">
+              <button type="button" data-move="up" aria-label="Sail up">▲</button>
+              <button type="button" data-move="left" aria-label="Sail left">◀</button>
+              <button type="button" data-move="down" aria-label="Sail down">▼</button>
+              <button type="button" data-move="right" aria-label="Sail right">▶</button>
+              <button id="mobile-interact" type="button" aria-label="Lock or confirm">LOCK</button>
+            </div>
+            <button id="restart-button" class="secondary-button" type="button">RESTART VOYAGE</button>
+          </section>
 
-              <div class="scene-readouts">
-                <div class="readout">
-                  <span class="readout-label">SEXTANT</span>
-                  <strong id="sextant-readout">STANDING BY</strong>
-                </div>
-                <div class="readout">
-                  <span class="readout-label">MIRRORS</span>
-                  <strong id="mirror-readout">0 / 0 ALIGNED</strong>
-                </div>
-                <div class="readout">
-                  <span class="readout-label">VISIBILITY</span>
-                  <strong id="visibility-readout">CLEAR</strong>
-                </div>
-              </div>
-            </section>
+          <section class="panel route-panel">
+            <div class="side-heading"><div><span class="panel-kicker">ROUTE PROGRESS</span><h2>Navigation marks</h2></div></div>
+            <div id="route-steps" class="route-steps"></div>
+          </section>
 
-            <section class="panel objectives-panel" aria-labelledby="objectives-heading">
-              <div class="panel-heading compact-heading">
-                <div>
-                  <span class="section-kicker">MISSION BRIEF</span>
-                  <h2 id="objectives-heading">Learning objectives</h2>
-                </div>
-                <span id="objective-count" class="count-pill">0 OBJECTIVES</span>
-              </div>
-              <ul id="objective-list" class="objective-list"></ul>
-            </section>
+          <section class="panel log-panel">
+            <div class="side-heading"><div><span class="panel-kicker">SHIP'S LOG</span><h2>Recent signals</h2></div></div>
+            <ol id="activity-log" class="activity-log"><li>Awaiting your command.</li></ol>
+          </section>
+        </aside>
+      </div>
 
-            <section class="panel tutorial-panel" aria-labelledby="tutorial-heading">
-              <div class="panel-heading compact-heading">
-                <div>
-                  <span class="section-kicker">FLIGHT PLAN</span>
-                  <h2 id="tutorial-heading">Training checkpoints</h2>
-                </div>
-                <span id="checkpoint-progress" class="count-pill">0 / 0 COMPLETE</span>
-              </div>
-              <div id="tutorial-list" class="tutorial-list"></div>
-              <div id="completion-banner" class="completion-banner" hidden>
-                <span class="completion-icon" aria-hidden="true">&#10003;</span>
-                <span><strong>CHECKPOINTS LOGGED</strong><small>Training progress is saved in this browser.</small></span>
-              </div>
-            </section>
-          </div>
-
-          <aside class="secondary-column">
-            <section class="panel controls-panel" aria-labelledby="controls-heading">
-              <div class="panel-heading compact-heading">
-                <div>
-                  <span class="section-kicker">INSTRUMENTS</span>
-                  <h2 id="controls-heading">Controls</h2>
-                </div>
-                <span class="live-indicator"><span class="status-dot"></span> LIVE</span>
-              </div>
-              <div id="control-list" class="control-list"></div>
-              <p class="control-hint">Select a mirror in the field view, then apply a control.</p>
-            </section>
-
-            <section class="panel status-panel" aria-labelledby="status-heading">
-              <div class="panel-heading compact-heading">
-                <div>
-                  <span class="section-kicker">SYSTEMS CHECK</span>
-                  <h2 id="status-heading">Vessel status</h2>
-                </div>
-              </div>
-              <div id="system-status" class="system-status"></div>
-            </section>
-
-            <section class="panel log-panel" aria-labelledby="log-heading">
-              <div class="panel-heading compact-heading">
-                <div>
-                  <span class="section-kicker">ACTIVITY</span>
-                  <h2 id="log-heading">Deck log</h2>
-                </div>
-              </div>
-              <ol id="activity-log" class="activity-log" aria-live="polite">
-                <li class="log-empty">Awaiting first command.</li>
-              </ol>
-            </section>
-          </aside>
-        </div>
-
-        <footer class="page-footer">
-          <span>HARPOON SEXTANT NAVIGATION TRAINING</span>
-          <span>SELECT A PHASE TO BEGIN</span>
-        </footer>
-      </main>
-    </div>
+      <footer class="footer"><span>STEER WITH CARE. THE SEA DOES NOT WAIT.</span><span>ARROW KEYS / WASD TO MOVE</span></footer>
+    </main>
   </body>
 </html>
