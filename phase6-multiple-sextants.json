@@ -159,5 +159,26 @@
       "instruction": "Inspect both assemblies. When both are steady and the light path runs from the source through the relay to the destination, activate the navigation route.",
       "completeWhen": "The combined path is continuous and the route activates."
     }
-  ]
+  ],
+  "successCriteria": [
+    "Both sextants are at their survey positions and their winches are held steady.",
+    "Assembly 1 reflects light from the source through its mirrors to the relay beacon.",
+    "Assembly 2 reflects light from the relay beacon through its mirrors to the destination.",
+    "The relay beacon and destination indicator are lit by one continuous combined path.",
+    "The player activates the route while both assemblies remain stable."
+  ],
+  "failureAndRecovery": {
+    "wrongAssemblySelected": "Show which assembly is selected and allow the player to switch before issuing winch or mirror controls.",
+    "oneAssemblyUnstable": "Keep the route inactive and identify which sextant needs to be held steady; preserve both mirror alignments.",
+    "brokenRouteSegment": "Identify whether the break is before or after the relay and allow the player to adjust only that assembly's mirrors.",
+    "sextantOvershootsSurveyPosition": "Allow the player to reverse that assembly's winch direction and return to its survey mark."
+  },
+  "completion": {
+    "route": "active",
+    "relayBeacon": "lit",
+    "destinationIndicator": "lit",
+    "assembly1": "steady_and_aligned",
+    "assembly2": "steady_and_aligned",
+    "nextLevel": "phase7"
+  }
 }
