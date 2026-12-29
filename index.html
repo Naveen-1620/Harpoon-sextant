@@ -30,10 +30,13 @@
 
       <div class="game-layout">
         <section class="play-column">
-          <section class="panel game-panel" aria-label="Navigation game">
+          <section id="game-panel" class="panel game-panel" aria-label="Navigation game">
             <div class="game-panel-heading">
               <div><span class="panel-kicker">CURRENT VOYAGE</span><h2 id="level-title">Three-Node Passage</h2></div>
-              <span id="route-state" class="route-pill">ROUTE UNCARTED</span>
+              <div class="game-panel-actions">
+                <span id="route-state" class="route-pill">ROUTE UNCARTED</span>
+                <button id="fullscreen-button" class="fullscreen-button" type="button" aria-label="Play game in full screen">FULL SCREEN</button>
+              </div>
             </div>
 
             <div class="canvas-wrap">
@@ -52,6 +55,7 @@
             <div class="hud-row">
               <div class="hud-item"><span class="hud-label">SEXTANT</span><strong id="hud-position">DOCKED</strong></div>
               <div class="hud-item"><span class="hud-label">TETHER TENSION</span><div class="tension-wrap"><div class="meter"><span id="tension-meter"></span></div><strong id="tension-value">50%</strong></div></div>
+              <div class="hud-item"><span class="hud-label">TOW LINE</span><strong id="tow-line-value">4 / 4</strong></div>
               <div class="hud-item"><span class="hud-label">VISIBILITY</span><strong id="visibility-value">CLEAR</strong></div>
               <div class="hud-item"><span class="hud-label">SIGNAL</span><strong id="signal-value">STANDBY</strong></div>
             </div>
@@ -67,11 +71,11 @@
 
         <aside class="side-column">
           <section class="panel voyage-panel">
-            <div class="side-heading"><div><span class="panel-kicker">CHART ROOM</span><h2>Choose a voyage</h2></div><span class="live-chip"><span class="live-dot"></span> 3 ROUTES</span></div>
+            <div class="side-heading"><div><span class="panel-kicker">CHART ROOM</span><h2>Choose a voyage</h2></div><span class="live-chip"><span class="live-dot"></span> 4 ROUTES</span></div>
             <nav id="level-list" class="level-list" aria-label="Choose a voyage"></nav>
           </section>
 
-          <section class="panel controls-panel">
+          <section id="controls-panel" class="panel controls-panel">
             <div class="side-heading"><div><span class="panel-kicker">HELM & INSTRUMENTS</span><h2>Controls</h2></div></div>
             <div class="key-guide">
               <div class="key-item"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>Sail</span></div>

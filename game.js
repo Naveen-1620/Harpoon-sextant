@@ -80,6 +80,31 @@
         { x: 572, y: 260, r: 65, vx: -142, vy: -56, phase: 2.4 },
         { x: 782, y: 252, r: 53, vx: 126, vy: -45, phase: 4.1 }
       ]
+    },
+    {
+      id: "crosscurrent-run",
+      title: "Crosscurrent Run",
+      skill: "HELM MASTERY",
+      summary: "Steer four navigation marks through a shifting crosscurrent and crowded shoals.",
+      brief: "The tide will push your ship sideways. Follow the moving arrows, steer against the current when needed, lock all four marks in order, and reach the harbor before the shoals wear through your tow line.",
+      objectives: ["Lock the first two marks while reading the tide arrows.", "Counter the crosscurrent and lock the final two marks.", "Reach the harbor with your tow line intact."],
+      mode: "current",
+      speed: 142,
+      tide: { x: 17, y: 0, swingX: 9, swingY: 24, period: 3.8 },
+      start: { x: 76, y: 249 },
+      nodes: [
+        { x: 215, y: 118, name: "West gate" },
+        { x: 405, y: 365, name: "Tide turn" },
+        { x: 612, y: 132, name: "Cloud cut" },
+        { x: 788, y: 354, name: "East gate" }
+      ],
+      dock: { x: 892, y: 187, name: "Outer harbor" },
+      shoals: [
+        { x: 301, y: 243, r: 48, vx: 78, vy: 43, phase: 0.5 },
+        { x: 492, y: 242, r: 52, vx: -68, vy: 38, phase: 1.7 },
+        { x: 682, y: 244, r: 49, vx: 73, vy: -42, phase: 2.8 },
+        { x: 835, y: 258, r: 43, vx: -56, vy: 35, phase: 4.2 }
+      ]
     }
   ];
 
@@ -93,6 +118,7 @@
   const ctx = canvas.getContext("2d");
   const $ = (id) => document.getElementById(id);
   const ui = {
+    gamePanel: $("game-panel"),
     levelTitle: $("level-title"),
     routeState: $("route-state"),
     overlay: $("overlay"),
@@ -103,6 +129,7 @@
     hudPosition: $("hud-position"),
     tensionMeter: $("tension-meter"),
     tensionValue: $("tension-value"),
+    towLineValue: $("tow-line-value"),
     visibilityValue: $("visibility-value"),
     signalValue: $("signal-value"),
     missionHeading: $("mission-heading"),
@@ -113,12 +140,18 @@
     levelList: $("level-list"),
     routeSteps: $("route-steps"),
     activityLog: $("activity-log"),
+    controlsPanel: $("controls-panel"),
+    fullscreenButton: $("fullscreen-button"),
     restartButton: $("restart-button"),
     payoutButton: $("payout-button"),
     reelButton: $("reel-button"),
     rotateLeftButton: $("align-left-button"),
     rotateRightButton: $("align-right-button"),
     mobileInteract: $("mobile-interact")
+  };
+  const controlsHome = {
+    parent: ui.controlsPanel.parentElement,
+    next: ui.controlsPanel.nextElementSibling
   };
 
   const game = {
@@ -176,7 +209,9 @@
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
     window.addEventListener("blur", () => game.keys.clear());
+    document.addEventListener("fullscreenchange", syncFullscreen);
     ui.startButton.addEventListener("click", startVoyage);
+    ui.fullscreenButton.addEventListener("click", toggleFullscreen);
     ui.restartButton.addEventListener("click", () => selectLevel(game.levelIndex, true));
     ui.payoutButton.addEventListener("click", () => adjustTension(-9, "Cable paid out."));
     ui.reelButton.addEventListener("click", () => adjustTension(9, "Cable reeled in."));
@@ -199,6 +234,28 @@
     });
   }
 
+  async function toggleFullscreen() {
+    try {
+      if (document.fullscreenElement === ui.gamePanel) await document.exitFullscreen();
+      else await ui.gamePanel.requestFullscreen();
+    } catch (error) {
+      console.warn("Could not toggle game fullscreen mode.", error);
+      ui.feedback.textContent = "Fullscreen is unavailable. You can still play in the chart window.";
+    }
+  }
+
+  function syncFullscreen() {
+    const active = document.fullscreenElement === ui.gamePanel;
+    ui.fullscreenButton.textContent = active ? "EXIT FULL SCREEN" : "FULL SCREEN";
+    ui.fullscreenButton.setAttribute("aria-label", active ? "Exit full screen game" : "Play game in full screen");
+    if (active) {
+      ui.gamePanel.appendChild(ui.controlsPanel);
+    } else if (ui.controlsPanel.parentElement === ui.gamePanel) {
+      controlsHome.parent.insertBefore(ui.controlsPanel, controlsHome.next);
+    }
+    resizeCanvas();
+  }
+
   function resizeCanvas() {
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
@@ -213,7 +270,7 @@
     ui.levelList.innerHTML = LEVELS.map((level, index) => {
       const complete = Boolean(game.saved[level.id]);
       return `<button class="level-card" type="button" data-level="${index}" aria-pressed="false">
-        <span class="level-symbol" aria-hidden="true">${index === 0 ? "⌖" : index === 1 ? "⌁" : "✧"}</span>
+        <span class="level-symbol" aria-hidden="true">${["⌖", "⌁", "✧", "⇝"][index]}</span>
         <span class="level-copy"><strong>${escapeHTML(level.title)}</strong><small>${escapeHTML(level.skill)}</small></span>
         <span class="level-check" aria-hidden="true">${complete ? "✓" : ""}</span>
       </button>`;
@@ -279,7 +336,9 @@
       ? [game.tensionAdjusted && isTensionStable(), alignedCount > 0, alignedCount === game.level.mirrors.length && isTensionStable()]
       : game.level.mode === "combined"
         ? [game.nodeIndex >= 1, game.nodeIndex >= 2 && isTensionStable(), game.status === "won"]
-        : [game.nodeIndex >= 1, game.nodeIndex >= 2, game.status === "won"];
+        : game.level.mode === "current"
+          ? [game.nodeIndex >= 2, game.nodeIndex >= 4, game.status === "won"]
+          : [game.nodeIndex >= 1, game.nodeIndex >= 2, game.status === "won"];
     ui.objectiveList.innerHTML = game.level.objectives.map((objective, index) => {
       const done = complete || Boolean(progress[index]);
       return `<div class="objective${done ? " is-done" : ""}"><span class="objective-mark">${done ? "✓" : String(index + 1)}</span><span>${escapeHTML(objective)}</span></div>`;
@@ -309,7 +368,7 @@
   }
 
   function startVoyage() {
-    if (game.status === "won") {
+    if (game.status === "won" || game.status === "lost") {
       selectLevel(game.levelIndex, true);
     }
     game.status = "playing";
@@ -479,6 +538,11 @@
       }
       game.player.x = clamp(game.player.x + game.player.vx * delta, 24, WIDTH - 24);
       game.player.y = clamp(game.player.y + game.player.vy * delta, 33, HEIGHT - 33);
+      if (game.level.tide) {
+        const drift = getTideDrift();
+        game.player.x = clamp(game.player.x + drift.x * delta, 24, WIDTH - 24);
+        game.player.y = clamp(game.player.y + drift.y * delta, 33, HEIGHT - 33);
+      }
       if (game.level.mode === "combined") {
         game.tension = clamp(game.tension + delta * (0.35 + Math.hypot(game.player.vx, game.player.vy) * 0.001), 8, 92);
         if (!isTensionStable()) {
@@ -514,6 +578,7 @@
       const collision = game.shoals.find((shoal) => distance(game.player, shoal) < shoal.r * 0.66 + 11);
       if (collision) handleCollision();
     }
+    if (game.status !== "playing") return;
 
     if (game.level.mode === "combined" && game.fogTime >= game.level.fogLimit) {
       game.status = "lost";
@@ -547,6 +612,7 @@
       ui.statusLabel.textContent = "TETHER IN DANGER";
       ui.routeState.textContent = "ROUTE LOST";
     }
+    updateHUD();
   }
 
   function winLevel() {
@@ -582,6 +648,10 @@
     ui.tensionMeter.classList.toggle("is-warning", tension < TENSION_LOW || tension > TENSION_HIGH);
     ui.tensionMeter.classList.toggle("is-danger", tension < 20 || tension > 82);
     ui.tensionValue.textContent = `${tension}%`;
+    const remaining = Math.max(0, 4 - game.hitCount);
+    ui.towLineValue.textContent = `${remaining} / 4`;
+    ui.towLineValue.classList.toggle("is-warning", remaining <= 2);
+    ui.towLineValue.classList.toggle("is-danger", remaining <= 1);
 
     let visibility = "CLEAR";
     if (game.level.mode === "combined") {
@@ -609,6 +679,7 @@
     if (!ctx || !canvas.width) return;
     ctx.clearRect(0, 0, WIDTH, HEIGHT);
     drawSea();
+    if (game.level.tide) drawCurrent();
     drawRouteSignal();
     if (game.level.mode === "mirrors") drawMirrorSystem();
     else drawNavigationMarks();
@@ -702,6 +773,40 @@
     ctx.lineTo(to.x, to.y);
     ctx.stroke();
     ctx.restore();
+  }
+
+  function getTideDrift() {
+    const tide = game.level.tide;
+    const phase = game.time * Math.PI * 2 / tide.period;
+    return {
+      x: tide.x + Math.cos(phase) * tide.swingX,
+      y: tide.y + Math.sin(phase) * tide.swingY
+    };
+  }
+
+  function drawCurrent() {
+    const drift = getTideDrift();
+    const angle = Math.atan2(drift.y, drift.x);
+    ctx.save();
+    ctx.globalAlpha = 0.72;
+    ctx.strokeStyle = "rgba(133, 225, 203, .45)";
+    ctx.lineWidth = 2;
+    for (let x = 132; x <= 852; x += 144) {
+      const y = 248 + Math.sin(game.time * 0.75 + x * 0.012) * 112;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.beginPath();
+      ctx.moveTo(-20, 0);
+      ctx.lineTo(17, 0);
+      ctx.lineTo(8, -7);
+      ctx.moveTo(17, 0);
+      ctx.lineTo(8, 7);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+    drawLabel("TIDAL FLOW", WIDTH / 2, 35, "#9edac5");
   }
 
   function drawMirrorSystem() {
