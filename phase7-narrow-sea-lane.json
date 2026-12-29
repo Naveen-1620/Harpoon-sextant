@@ -1,0 +1,155 @@
+{
+  "id": "phase7-narrow-sea-lane",
+  "title": "Phase 7: Narrow Sea Lane",
+  "difficulty": "intermediate",
+  "summary": "Thread a precise mirror path through a narrow passage that shifts between moving cloud shoals.",
+  "learningObjectives": [
+    "Observe how the moving cloud shoals shift the narrow safe passage.",
+    "Precisely position each mirror inside the current passage.",
+    "Adjust mirror angles to maintain one continuous sightline to the destination.",
+    "Confirm the route while all mirrors remain safely within the passage."
+  ],
+  "startState": {
+    "route": "uncharted",
+    "cloudShoals": [
+      {
+        "id": "cloud-shoal-left",
+        "position": "left boundary of the passage",
+        "movement": "slow drift toward the center, then away",
+        "blocksRoute": true
+      },
+      {
+        "id": "cloud-shoal-right",
+        "position": "right boundary of the passage",
+        "movement": "slow drift toward the center, then away",
+        "blocksRoute": true
+      }
+    ],
+    "passage": {
+      "width": "narrow",
+      "position": "between the two cloud shoals",
+      "movement": "shifts as the shoals drift",
+      "state": "open"
+    },
+    "horizonMirrors": [
+      {
+        "id": "passage-mirror-1",
+        "position": "entrance, outside the safe centerline",
+        "orientation": "misaligned",
+        "positionTolerance": "tight",
+        "orientationTolerance": "tight"
+      },
+      {
+        "id": "passage-mirror-2",
+        "position": "middle, outside the safe centerline",
+        "orientation": "misaligned",
+        "positionTolerance": "tight",
+        "orientationTolerance": "tight"
+      },
+      {
+        "id": "passage-mirror-3",
+        "position": "exit, outside the safe centerline",
+        "orientation": "misaligned",
+        "positionTolerance": "tight",
+        "orientationTolerance": "tight"
+      }
+    ],
+    "destinationIndicator": {
+      "position": "beyond the narrow passage",
+      "state": "unlit"
+    },
+    "lightPath": "broken"
+  },
+  "interactionRules": [
+    "The safe passage is the narrow gap between the cloud shoals and shifts as they drift.",
+    "Each mirror must be positioned inside the current passage boundaries and centered within the tight safe tolerance.",
+    "Each mirror must also be angled precisely so the light reaches the next mirror and then the destination indicator.",
+    "The route can only be confirmed while all mirrors remain inside the passage and the sightline is continuous."
+  ],
+  "controls": [
+    {
+      "action": "observe_shoals",
+      "effect": "Track both shoals and see how their movement shifts the safe passage."
+    },
+    {
+      "action": "wait",
+      "effect": "Observe the next part of the shoal movement cycle."
+    },
+    {
+      "action": "select_mirror",
+      "effect": "Choose one of the three passage mirrors to adjust."
+    },
+    {
+      "action": "adjust_mirror_position_left",
+      "effect": "Nudge the selected mirror left toward the current safe centerline."
+    },
+    {
+      "action": "adjust_mirror_position_right",
+      "effect": "Nudge the selected mirror right toward the current safe centerline."
+    },
+    {
+      "action": "rotate_clockwise",
+      "effect": "Rotate the selected mirror clockwise by a small adjustment."
+    },
+    {
+      "action": "rotate_counterclockwise",
+      "effect": "Rotate the selected mirror counterclockwise by a small adjustment."
+    },
+    {
+      "action": "inspect_passage",
+      "effect": "Show passage boundaries, mirror placement, mirror angles, and where the light path stops."
+    },
+    {
+      "action": "confirm_safe_route",
+      "effect": "Confirm the route if the continuous sightline and all mirror positions are safe."
+    }
+  ],
+  "tutorial": [
+    {
+      "id": "read-moving-boundaries",
+      "instruction": "Observe both cloud shoals and watch the narrow passage shift between them. Use the passage markers to identify its current safe centerline.",
+      "completeWhen": "The player identifies the current passage boundaries and centerline."
+    },
+    {
+      "id": "position-entrance-mirror",
+      "instruction": "Nudge the entrance mirror into the narrow safe passage, then make small angle adjustments until its reflection reaches the middle mirror.",
+      "target": "passage-mirror-1",
+      "completeWhen": "The entrance mirror is within the safe position tolerance and reflects toward the middle mirror."
+    },
+    {
+      "id": "position-middle-mirror",
+      "instruction": "Track the shifting passage and carefully position the middle mirror inside its current boundaries. Align its reflection with the exit mirror.",
+      "target": "passage-mirror-2",
+      "completeWhen": "The middle mirror is safely positioned and reflects toward the exit mirror."
+    },
+    {
+      "id": "position-exit-mirror",
+      "instruction": "Position the exit mirror within the safe passage and adjust its angle to reach the destination indicator.",
+      "target": "passage-mirror-3",
+      "completeWhen": "The exit mirror is safely positioned and lights the destination indicator."
+    },
+    {
+      "id": "confirm-narrow-route",
+      "instruction": "Inspect the full passage. Make any final precise corrections, then confirm the route while all mirrors are inside the moving safe boundaries.",
+      "completeWhen": "A continuous sightline reaches the destination and all mirrors remain safely positioned."
+    }
+  ],
+  "successCriteria": [
+    "All three mirrors are centered inside the current narrow passage boundaries.",
+    "All mirror angles are within the tight alignment tolerance.",
+    "The light path is continuous from the entrance through the middle and exit mirrors to the destination.",
+    "The player confirms the route before the moving shoals shift any mirror outside the safe passage."
+  ],
+  "failureAndRecovery": {
+    "shoalShiftsPassage": "Keep the route unconfirmed and show which mirror is outside the updated passage. Let the player reposition it.",
+    "mirrorOutsideSafeBoundary": "Mark the unsafe mirror and allow precise left or right nudges back toward the passage centerline.",
+    "brokenSightline": "Identify the mirror where the reflection misses and let the player adjust its position or angle.",
+    "overshotPositionOrAngle": "Allow small adjustments in either direction without resetting the other mirrors."
+  },
+  "completion": {
+    "route": "confirmed_safe",
+    "lightPath": "continuous",
+    "mirrorsWithinPassage": true,
+    "nextLevel": "phase8"
+  }
+}
