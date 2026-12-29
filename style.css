@@ -33,6 +33,15 @@ body {
   font-size: 14px;
 }
 
+.noscript-banner {
+  display: block;
+  padding: 12px 18px;
+  border-bottom: 1px solid #884e49;
+  background: #422522;
+  color: #f0b5ac;
+  text-align: center;
+}
+
 button,
 a {
   font: inherit;
