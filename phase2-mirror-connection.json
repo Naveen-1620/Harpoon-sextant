@@ -84,5 +84,22 @@
       "instruction": "Inspect the full light path and make small corrections to any mirror where the beam breaks.",
       "completeWhen": "A continuous beam reaches the target indicator through all three mirrors."
     }
-  ]
+  ],
+  "successCriteria": [
+    "The incoming beam reaches horizon-mirror-1.",
+    "horizon-mirror-1 reflects the beam onto horizon-mirror-2.",
+    "horizon-mirror-2 reflects the beam onto horizon-mirror-3.",
+    "horizon-mirror-3 reflects the beam onto the target indicator.",
+    "The target indicator is lit by one continuous path through all three mirrors."
+  ],
+  "failureAndRecovery": {
+    "beamMissesMirror": "Keep the target indicator unlit and show where the beam stops. Let the player rotate that mirror and inspect the path again.",
+    "partialPath": "Preserve the aligned portion of the path so the player can focus on the next misaligned mirror.",
+    "overshotAlignment": "Allow rotation in either direction and reinspection without resetting the other mirrors."
+  },
+  "completion": {
+    "lightPath": "continuous",
+    "targetIndicator": "lit",
+    "nextLevel": "phase3"
+  }
 }
