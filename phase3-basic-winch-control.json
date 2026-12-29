@@ -64,5 +64,20 @@
       "instruction": "Hold the winch to stop cable movement and steady the sextant at the marked position.",
       "completeWhen": "The winch is held and the sextant is steady at the far mark."
     }
-  ]
+  ],
+  "successCriteria": [
+    "The player pulls the tether to move the sextant from the starting mark to the near mark.",
+    "The player releases the tether to move the sextant from the near mark to the far mark.",
+    "The player holds the winch to stop movement and steady the sextant at the far mark."
+  ],
+  "failureAndRecovery": {
+    "overshotPositionMarker": "Allow the player to reverse direction with pull_tether or release_tether and try again.",
+    "cableAtTravelLimit": "Stop winch movement at the cable limit and show the player which direction remains available.",
+    "sextantStillMoving": "Do not count the position as steady until the player uses hold_winch."
+  },
+  "completion": {
+    "sextantPosition": "far mark",
+    "winchState": "stopped",
+    "nextLevel": "phase4"
+  }
 }
