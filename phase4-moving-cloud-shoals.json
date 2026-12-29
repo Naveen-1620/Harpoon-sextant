@@ -93,5 +93,21 @@
       "instruction": "Inspect the lane and confirm the continuous sightline before the next shoal drifts back across it.",
       "completeWhen": "The clear lane has a continuous mirror sightline and is confirmed safe."
     }
-  ]
+  ],
+  "successCriteria": [
+    "Both cloud shoals are outside the sea lane.",
+    "All three horizon mirrors are aligned into a continuous sightline during the clear window.",
+    "The player confirms the lane is safe before either shoal returns."
+  ],
+  "failureAndRecovery": {
+    "shoalReturnsBeforeConfirmation": "Keep the sea lane closed, preserve mirror orientations, and let the player wait for the next clear window.",
+    "brokenSightline": "Identify the mirror where the light path stops so the player can correct it during a clear window.",
+    "clearWindowMissed": "Keep the shoals moving on their predictable cycle and allow another timing attempt."
+  },
+  "completion": {
+    "seaLane": "open",
+    "lightPath": "continuous",
+    "shoalsClearAtConfirmation": true,
+    "nextLevel": "phase5"
+  }
 }
