@@ -1,0 +1,97 @@
+{
+  "id": "phase4-moving-cloud-shoals",
+  "title": "Phase 4: Moving Cloud Shoals",
+  "difficulty": "beginner",
+  "summary": "Observe slow-moving cloud shoals and align the horizon mirrors during a clear window to open the safe sea lane.",
+  "learningObjectives": [
+    "Observe the slow, predictable movement of cloud shoals across the sea lane.",
+    "Recognize when the full lane is clear.",
+    "Time mirror alignment so a continuous sightline opens the lane before the shoals return."
+  ],
+  "startState": {
+    "seaLane": "closed",
+    "cloudShoals": [
+      {
+        "id": "cloud-shoal-1",
+        "position": "crossing the entrance",
+        "movement": "slow, steady drift toward the exit",
+        "blocksSeaLane": true
+      },
+      {
+        "id": "cloud-shoal-2",
+        "position": "approaching from beyond the exit",
+        "movement": "slow, steady drift toward the entrance",
+        "blocksSeaLane": false
+      }
+    ],
+    "movementPattern": "The shoals drift on a predictable repeating cycle, leaving a short clear window between crossings.",
+    "horizonMirrors": [
+      {
+        "id": "horizon-mirror-1",
+        "position": "entrance",
+        "orientation": "misaligned"
+      },
+      {
+        "id": "horizon-mirror-2",
+        "position": "middle",
+        "orientation": "misaligned"
+      },
+      {
+        "id": "horizon-mirror-3",
+        "position": "exit",
+        "orientation": "misaligned"
+      }
+    ],
+    "lightPath": "blocked"
+  },
+  "interactionRules": [
+    "Cloud shoals move slowly and continue drifting while the player observes or adjusts mirrors.",
+    "A shoal covering any part of the lane blocks the safe passage.",
+    "The lane can only open when both shoals are clear and all three mirrors form one continuous sightline."
+  ],
+  "controls": [
+    {
+      "action": "observe_shoals",
+      "effect": "Track shoal positions and the direction they are drifting."
+    },
+    {
+      "action": "wait",
+      "effect": "Let the shoals continue their slow drift until a clear window appears."
+    },
+    {
+      "action": "rotate_clockwise",
+      "effect": "Rotate the selected horizon mirror clockwise."
+    },
+    {
+      "action": "rotate_counterclockwise",
+      "effect": "Rotate the selected horizon mirror counterclockwise."
+    },
+    {
+      "action": "inspect_lane",
+      "effect": "Show whether either shoal blocks the lane and whether the mirror sightline is continuous."
+    }
+  ],
+  "tutorial": [
+    {
+      "id": "observe-cloud-shoal-movement",
+      "instruction": "Watch both cloud shoals drift across the lane. Notice their direction and the repeating gap between crossings.",
+      "completeWhen": "The player observes the shoals long enough to identify their drift and the upcoming clear window."
+    },
+    {
+      "id": "wait-for-clear-window",
+      "instruction": "Wait until both shoals have moved clear of the entire sea lane. Use the lane view to confirm the opening.",
+      "completeWhen": "Neither cloud shoal is covering any part of the lane."
+    },
+    {
+      "id": "align-mirrors-in-window",
+      "instruction": "During the clear window, rotate the entrance, middle, and exit mirrors to pass one continuous sightline through the lane.",
+      "target": "horizon-mirror-1,horizon-mirror-2,horizon-mirror-3",
+      "completeWhen": "All three mirrors are aligned while both shoals remain clear."
+    },
+    {
+      "id": "confirm-safe-lane",
+      "instruction": "Inspect the lane and confirm the continuous sightline before the next shoal drifts back across it.",
+      "completeWhen": "The clear lane has a continuous mirror sightline and is confirmed safe."
+    }
+  ]
+}
