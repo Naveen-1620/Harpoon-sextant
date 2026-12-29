@@ -1,0 +1,94 @@
+{
+  "id": "phase1-alignment",
+  "title": "Phase 1: Alignment",
+  "difficulty": "beginner",
+  "summary": "Learn to control the winch-tether sextant, align two horizon mirrors, and open a safe sea lane.",
+  "learningObjectives": [
+    "Use the winch to pay out and reel in the tether.",
+    "Observe how tether length and tension affect sextant alignment.",
+    "Align two horizon mirrors to establish a safe sea lane."
+  ],
+  "startState": {
+    "sextant": "at the starting platform",
+    "tether": {
+      "attached": true,
+      "length": "short",
+      "tension": "neutral"
+    },
+    "horizonMirrors": [
+      {
+        "id": "horizon-mirror-1",
+        "state": "misaligned",
+        "position": "near horizon, left of lane"
+      },
+      {
+        "id": "horizon-mirror-2",
+        "state": "misaligned",
+        "position": "near horizon, right of lane"
+      }
+    ],
+    "seaLane": "closed"
+  },
+  "controls": [
+    {
+      "action": "pay_out",
+      "effect": "Lengthen the tether and move the sextant outward."
+    },
+    {
+      "action": "reel_in",
+      "effect": "Shorten the tether and draw the sextant inward."
+    },
+    {
+      "action": "hold",
+      "effect": "Stop the winch and let tether tension settle."
+    },
+    {
+      "action": "align",
+      "effect": "Adjust the sextant aim while the tether is steady."
+    }
+  ],
+  "tutorial": [
+    {
+      "id": "winch-basics",
+      "instruction": "The sextant is tethered to your platform. Pay out to extend its reach, reel in to bring it back, and hold to steady it.",
+      "completeWhen": "The player pays out, reels in, and holds the winch at least once."
+    },
+    {
+      "id": "steady-the-sextant",
+      "instruction": "A taut, moving tether makes precise alignment harder. Stop the winch and wait for the sextant to settle before aiming.",
+      "completeWhen": "The player holds the winch until tether tension is steady."
+    },
+    {
+      "id": "align-first-mirror",
+      "instruction": "Aim the sextant at the first horizon mirror. Make small adjustments and confirm when its reflected horizon lines up with the sight.",
+      "target": "horizon-mirror-1",
+      "completeWhen": "The first mirror is aligned."
+    },
+    {
+      "id": "align-second-mirror",
+      "instruction": "Use the winch to reach the second mirror, steady the tether, then align its reflection with the first.",
+      "target": "horizon-mirror-2",
+      "completeWhen": "The second mirror is aligned with the first."
+    },
+    {
+      "id": "open-safe-lane",
+      "instruction": "Both horizon mirrors are aligned. Confirm the sightline to chart the safe passage.",
+      "completeWhen": "The player confirms the continuous sightline through both mirrors."
+    }
+  ],
+  "successCriteria": [
+    "horizon-mirror-1 is aligned",
+    "horizon-mirror-2 is aligned",
+    "The sightline passes through both mirrors",
+    "The sea lane is marked safe"
+  ],
+  "failureAndRecovery": {
+    "misalignment": "Keep the lane closed and let the player adjust the sextant again.",
+    "tetherAtReachLimit": "Stop further payout and prompt the player to reposition or reel in.",
+    "unstableTether": "Do not accept alignment until the player holds the winch and the tether settles."
+  },
+  "completion": {
+    "seaLane": "open",
+    "nextLevel": "phase2"
+  }
+}
