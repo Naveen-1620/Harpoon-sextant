@@ -140,5 +140,26 @@
       "target": "destination dock",
       "completeWhen": "The safe route to the destination dock is charted while all safety conditions are met."
     }
-  ]
+  ],
+  "successCriteria": [
+    "The player uses pull_tether to move the sextant toward the near mark and release_tether to return it to the survey mark.",
+    "The sextant is steady at the survey mark when mirror alignment is confirmed.",
+    "Both cloud shoals are outside the route when it is charted.",
+    "All three horizon mirrors form a continuous sightline to the destination dock.",
+    "The player charts the route before the clear window closes."
+  ],
+  "failureAndRecovery": {
+    "shoalReturnsBeforeCharting": "Do not chart the route; preserve the mirror orientations and let the player wait for the next clear window.",
+    "sextantMovesDuringAlignment": "Do not accept mirror alignment until the player holds the winch and the sextant steadies at the survey mark.",
+    "brokenSightline": "Show which mirror breaks the path to the dock and allow it to be corrected without resetting the other mirrors.",
+    "sextantOvershootsMarker": "Allow the player to reverse winch direction and return to the survey mark."
+  },
+  "completion": {
+    "route": "charted_safe",
+    "destination": "destination dock",
+    "shoalsClearAtCharting": true,
+    "lightPath": "continuous",
+    "sextantPosition": "survey mark",
+    "nextLevel": "phase6"
+  }
 }
