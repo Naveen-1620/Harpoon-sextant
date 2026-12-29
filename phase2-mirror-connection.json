@@ -1,0 +1,88 @@
+{
+  "id": "phase2-mirror-connection",
+  "title": "Phase 2: Mirror Connection",
+  "difficulty": "beginner",
+  "summary": "Rotate three horizon mirrors to guide a continuous light path to the target indicator.",
+  "learningObjectives": [
+    "Rotate each horizon mirror to change the reflected beam direction.",
+    "Connect the mirrors in order to maintain one continuous light path.",
+    "Guide the final reflection to the target indicator."
+  ],
+  "startState": {
+    "lightSource": {
+      "position": "near horizon, left of the mirror line",
+      "beam": "on"
+    },
+    "horizonMirrors": [
+      {
+        "id": "horizon-mirror-1",
+        "position": "left",
+        "orientation": "misaligned"
+      },
+      {
+        "id": "horizon-mirror-2",
+        "position": "center",
+        "orientation": "misaligned"
+      },
+      {
+        "id": "horizon-mirror-3",
+        "position": "right",
+        "orientation": "misaligned"
+      }
+    ],
+    "targetIndicator": {
+      "position": "beyond the third mirror",
+      "state": "unlit"
+    },
+    "lightPath": "broken"
+  },
+  "interactionRules": [
+    "Select a horizon mirror and rotate it to change the direction of its reflected beam.",
+    "A beam must hit the reflective face of the next mirror to continue the path.",
+    "The final mirror must direct its beam onto the target indicator."
+  ],
+  "controls": [
+    {
+      "action": "rotate_clockwise",
+      "effect": "Rotate the selected mirror clockwise."
+    },
+    {
+      "action": "rotate_counterclockwise",
+      "effect": "Rotate the selected mirror counterclockwise."
+    },
+    {
+      "action": "inspect_light_path",
+      "effect": "Show which mirrors the beam currently reaches and where it stops."
+    }
+  ],
+  "tutorial": [
+    {
+      "id": "trace-the-beam",
+      "instruction": "Follow the incoming beam from the light source. The mirrors must pass the light from the first mirror to the second, then to the third.",
+      "completeWhen": "The player inspects the incoming light path."
+    },
+    {
+      "id": "connect-first-mirror",
+      "instruction": "Select the first horizon mirror and rotate it until its reflected beam reaches the second mirror.",
+      "target": "horizon-mirror-1",
+      "completeWhen": "The first mirror reflects light onto the second."
+    },
+    {
+      "id": "connect-second-mirror",
+      "instruction": "Rotate the second mirror so the beam from the first reaches the third mirror.",
+      "target": "horizon-mirror-2",
+      "completeWhen": "The second mirror reflects light onto the third."
+    },
+    {
+      "id": "aim-at-target",
+      "instruction": "Rotate the third mirror to direct the beam onto the target indicator.",
+      "target": "horizon-mirror-3",
+      "completeWhen": "The third mirror directs light onto the target indicator."
+    },
+    {
+      "id": "verify-continuous-path",
+      "instruction": "Inspect the full light path and make small corrections to any mirror where the beam breaks.",
+      "completeWhen": "A continuous beam reaches the target indicator through all three mirrors."
+    }
+  ]
+}
